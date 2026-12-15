@@ -10,10 +10,7 @@ export function SiteHeader() {
         <Link href="/" className="font-semibold tracking-tight">
           Takes
         </Link>
-        <Link href="/" className="ml-auto text-muted-foreground hover:text-foreground">
-          Create
-        </Link>
-        <Link href="/explore" className="text-muted-foreground hover:text-foreground">
+        <Link href="/explore" className="ml-auto text-muted-foreground hover:text-foreground">
           Explore
         </Link>
         {/* Fixed height, so the header doesn't jump when the session arrives. */}
