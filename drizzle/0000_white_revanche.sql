@@ -1,0 +1,22 @@
+CREATE TABLE "generations" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"source" text DEFAULT 'api' NOT NULL,
+	"kind" text NOT NULL,
+	"model" text NOT NULL,
+	"prompt" text,
+	"input" jsonb NOT NULL,
+	"input_image_url" text,
+	"request_id" text,
+	"status_url" text,
+	"status" text DEFAULT 'submitting' NOT NULL,
+	"result_url" text,
+	"error" text,
+	"estimated_usd" numeric(10, 4),
+	"idempotency_key" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"submitted_at" timestamp with time zone,
+	"completed_at" timestamp with time zone,
+	"expires_at" timestamp with time zone,
+	"checked_at" timestamp with time zone,
+	CONSTRAINT "generations_request_id_unique" UNIQUE("request_id")
+);

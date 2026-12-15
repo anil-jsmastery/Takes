@@ -1,0 +1,27 @@
+import { jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+// One row per take (one video generation), whichever route made it.
+export const generations = pgTable("generations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  source: text("source").$type<"api" | "mcp" | "cli">().notNull().default("api"),
+  kind: text("kind").notNull(), // e.g. text-to-video, image-to-video, video-extend
+  model: text("model").notNull(), // Higgsfield model path
+  prompt: text("prompt"),
+  input: jsonb("input").$type<Record<string, unknown>>().notNull(), // the exact body we sent
+  inputImageUrl: text("input_image_url"),
+  requestId: text("request_id").unique(),
+  statusUrl: text("status_url"),
+  status: text("status").notNull().default("submitting"),
+  resultUrl: text("result_url"),
+  error: text("error"),
+  estimatedUsd: numeric("estimated_usd", { precision: 10, scale: 4 }),
+  idempotencyKey: text("idempotency_key"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  checkedAt: timestamp("checked_at", { withTimezone: true }), // last time we asked Higgsfield
+});
+
+export type Take = typeof generations.$inferSelect;
+export type NewTake = typeof generations.$inferInsert;
