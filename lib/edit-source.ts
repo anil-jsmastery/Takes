@@ -1,3 +1,4 @@
+import { ratioNumber } from "./aspect";
 import { formatExpiry } from "./format";
 import type { TakeJson } from "./take-json";
 
@@ -6,17 +7,24 @@ export function hasVideo(take: TakeJson | null): take is TakeJson & { resultUrl:
   return take?.status === "completed" && !!take.resultUrl && formatExpiry(take.expiresAt) !== "Expired";
 }
 
-/** How long a take's video is. An edit has no duration of its own, so it uses its original's. */
-export function secondsIn(take: TakeJson, versions: TakeJson[]): number | null {
+/** The first answer from a take, its source, that one's source, and so on. An edit often has no settings of its own. */
+function fromTakeOrSource<T>(take: TakeJson, versions: TakeJson[], read: (take: TakeJson) => T | null): T | null {
   let current: TakeJson | undefined = take;
   for (let i = 0; i <= versions.length && current; i++) {
-    const seconds = Number(current.input.duration);
-    if (seconds > 0) return seconds;
+    const found = read(current);
+    if (found !== null) return found;
     const parentId: string | null = current.parentId;
     current = versions.find((v) => v.id === parentId);
   }
   return null;
 }
+
+/** How long a take's video is. */
+export const secondsIn = (take: TakeJson, versions: TakeJson[]) =>
+  fromTakeOrSource(take, versions, (t) => (Number(t.input.duration) > 0 ? Number(t.input.duration) : null));
+
+/** The shape (width / height) that was asked for. Null for "auto" all the way up. */
+export const ratioIn = (take: TakeJson, versions: TakeJson[]) => fromTakeOrSource(take, versions, (t) => ratioNumber(t.input.aspect_ratio));
 
 /** The first words of a prompt: "A paper boat sailing down a…" */
 export function firstWords(text: string | null, count = 6) {

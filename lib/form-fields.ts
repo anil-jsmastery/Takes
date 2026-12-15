@@ -1,17 +1,20 @@
 import { isMediaField, requiredFields, type FormValues } from "./json-schema";
 import { isEditKind } from "./kinds";
-import { isVideoField, mediaKind } from "./media";
+import { isVideoField } from "./media";
 import type { ModelInfo } from "./model-types";
+
+/** Settings people look for first. They decide the video's shape, length and price. */
+const FIRST_SETTINGS = ["aspect_ratio", "duration"];
 
 /**
  * Where each field goes on the landing page's form: `main` next to the prompt, `more` under "More settings".
- * The prompt is not listed, because the page always shows it.
+ * The prompt and the start image (`startField`) are not listed, because the page always shows them.
  */
-export function generatorFields(model: ModelInfo, values: FormValues): { main: string[]; more: string[] } {
+export function generatorFields(model: ModelInfo, values: FormValues, startField?: string): { main: string[]; more: string[] } {
   const props = model.schema.properties ?? {};
   const editing = isEditKind(model.kind);
   const names = Object.keys(props).filter((name) => {
-    if (name === "prompt" || props[name].const !== undefined) return false;
+    if (name === "prompt" || name === startField || props[name].const !== undefined) return false;
     // An edit's video is the one on top. The server takes one input video, so extra video fields are left out.
     return !(editing && isVideoField(name, props[name]));
   });
@@ -19,14 +22,12 @@ export function generatorFields(model: ModelInfo, values: FormValues): { main: s
   // Main: media the model needs, and needed fields without a starting value (such as a style).
   const { always, either } = requiredFields(model.schema, values);
   const isMain = (name: string) => {
-    if (isMediaField(name)) return always.has(name) || either.has(name);
+    if (FIRST_SETTINGS.includes(name)) return true;
+    // "Either a first or a last frame": the start image covers it, so the last frame is an extra.
+    if (isMediaField(name)) return always.has(name) || (either.has(name) && !startField);
     return always.has(name) && props[name].default === undefined && model.cheap[name] === undefined;
   };
-  let main = names.filter(isMain);
+  const main = names.filter(isMain);
 
-  // A model made for images can have them all optional. Show them anyway.
-  if (!main.some(isMediaField) && !editing && model.kind !== "text-to-video") {
-    main = [...main, ...names.filter((n) => isMediaField(n) && mediaKind(n, props[n]) === "image")];
-  }
   return { main, more: names.filter((n) => !main.includes(n)) };
 }

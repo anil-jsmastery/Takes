@@ -7,7 +7,7 @@ import { secondsOf } from "./versions";
 const PAGE_SIZE = 24;
 
 // Only what a card shows. Request IDs, inputs and errors stay on the server.
-export type ExploreVideo = { id: string; url: string; prompt: string | null; model: string; seconds: string | null; edited: boolean };
+export type ExploreVideo = { id: string; url: string; prompt: string | null; model: string; seconds: string | null; ratio: string | null; edited: boolean };
 export type ExplorePage = { videos: ExploreVideo[]; next: string | null };
 
 /** Finished videos that haven't expired, newest first. Pass the previous page's `next` to get older ones. */
@@ -37,6 +37,7 @@ export async function loadExplore(before?: string): Promise<ExplorePage> {
       prompt: t.prompt,
       model: nameFor(t.model),
       seconds: seconds[i]?.toFixed(1) ?? null,
+      ratio: typeof t.input.aspect_ratio === "string" ? t.input.aspect_ratio : null, // the card's shape until the video loads
       edited: t.parentId !== null,
     })),
     next: rows.length > PAGE_SIZE ? page[page.length - 1].createdAt.toISOString() : null,

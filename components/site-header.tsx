@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 
 export function SiteHeader() {
   return (
-    <header className="border-b">
-      <nav className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-3 text-sm">
+    // Solid, so nothing shows through. Dialogs (z-50) go over it, open lists (z-10) go under it.
+    <header className="sticky top-0 z-40 h-(--header-height) shrink-0 border-b bg-background">
+      <nav className="mx-auto flex h-full w-full max-w-6xl items-center gap-6 px-4 text-sm">
         <Link href="/" className="font-semibold tracking-tight">
           Takes
         </Link>

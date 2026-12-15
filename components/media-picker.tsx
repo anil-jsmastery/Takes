@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatBytes } from "@/lib/format";
+import { takesMany } from "@/lib/start-image";
 import type { JsonSchema } from "@/lib/json-schema";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_TEXT, UPLOAD_TYPES, isPending, mediaKind, type MediaKind } from "@/lib/media";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -42,7 +43,7 @@ export function MediaPicker({ name, prop, value, onChange, addFile, pendingFiles
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false); // shrinking an image
   const kind = mediaKind(name, prop);
-  const many = name.endsWith("_urls") || prop.type === "array";
+  const many = takesMany(name, prop);
   const max = many ? (prop.maxItems ?? 10) : 1;
   const items = (Array.isArray(value) ? value : value ? [value] : []).filter((v): v is string => typeof v === "string");
   const canAdd = items.length < max;

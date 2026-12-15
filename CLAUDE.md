@@ -139,7 +139,12 @@ Never wait for a video inside a server request or server action, because videos 
   - The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
   - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown, and its extra video fields are left out, because the server takes one input video.
   - Other models with a video field get a "Use the video on top" switch (`components/video-on-top.tsx`).
-  - Never switch the model automatically when a video finishes. Only the menu, the chip's × and "Start new" change it.
+  - Never switch the model automatically when a video finishes. Only the menu, the chip's ×, "Start new" and the start image change it.
+  - "Start from an image" is always shown for Create models (`components/start-image.tsx`, `lib/start-image.ts`). Adding an image to a text-to-video model switches to its image-to-video version; removing it switches back.
+  - Ratios and short lists are chips (`components/option-chips.tsx`), the duration is a slider. Both are built from the schema.
+  - The player and the Explore cards take the video's own shape, at most 70% of the screen high (`lib/aspect.ts`).
+- **The page must always scroll.** Never lock it: in `components/ui/`, Select uses `modal={false}` and `alignItemWithTrigger={false}`, and Dialog uses `modal="trap-focus"`. Keep these when a component is added again with shadcn. Lists open inside the form (`components/ui/in-flow.tsx`), so they don't cover the next field's label.
+- **Sticky header:** its height is `--header-height` in `globals.css`, which also sets `scroll-padding-top`.
   - Placeholders are fainter and italic (set in `components/ui/`), so they don't look like typed text.
 - **Edits:** an edit is a new take. Its `parentId` is the edited take, and that take's `resultUrl` is the video input.
 - **No money limits** (removed in step 13): no off switch, daily cap, visitor limit, or cap on duration and resolution. Anyone signed in can use everything the model's schema allows.

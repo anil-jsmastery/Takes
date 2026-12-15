@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { FormValues } from "@/lib/json-schema";
 import type { ModelInfo, PriceSource } from "@/lib/model-types";
+import { usdFor } from "@/lib/price-math";
+
+type Answer = { usd: number | null; source?: PriceSource; error?: string };
 
 type Props = {
   model: ModelInfo;
@@ -44,29 +47,34 @@ const labelOf = (edit?: boolean) => (edit ? "Edit video" : "Generate");
 
 /** Generate button with a live cost preview and a confirm dialog before anything is spent. */
 function PricedGenerateButton({ model, body, pending, edit, onConfirm }: Props) {
-  // The last answer, and the form it was for. usd null without an error means the price is unknown.
-  const [answer, setAnswer] = useState<{ for: string; usd: number | null; source?: PriceSource; error?: string } | null>(null);
+  // The answers so far, by form. usd null without an error means the price is unknown.
+  // Keeping them makes the price follow the duration slider back and forth without asking again.
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [open, setOpen] = useState(false);
   const keyRef = useRef<string | null>(null);
 
-  // Ask for the estimate 500 ms after the form stops changing.
+  // Ask for the estimate 300 ms after the form stops changing.
   const bodyJson = JSON.stringify(body);
   const formKey = `${model.slug} ${bodyJson}`;
+  const known = answers[formKey] !== undefined && answers[formKey].error === undefined;
   useEffect(() => {
+    if (known) return;
     let current = true;
     const t = setTimeout(async () => {
       const result = await estimateTake(model.slug, JSON.parse(bodyJson) as FormValues);
-      if (current) setAnswer({ for: formKey, ...result });
-    }, 500);
+      if (current) setAnswers((prev) => ({ ...prev, [formKey]: result }));
+    }, 300);
     return () => {
       current = false;
       clearTimeout(t);
     };
-  }, [model.slug, bodyJson, formKey]);
+  }, [model.slug, bodyJson, formKey, known]);
 
   // Never show an old price for changed settings: until the new answer arrives, there is none.
-  const price = answer?.for === formKey ? answer : null;
-  const cost = !price ? "Estimating…" : price.error ? "No price yet" : price.usd === null ? "Price unknown" : `≈ $${price.usd.toFixed(2)} (${price.source})`;
+  // Meanwhile the model file's rates, when it has them, give the number at once. Generate still waits for the answer.
+  const price = answers[formKey];
+  const instant = !price && model.pricing && !edit ? usdFor(model.pricing, body, 0) : null;
+  const cost = !price ? (instant ? `≈ $${instant.toFixed(2)}…` : "Estimating…") : price.error ? "No price yet" : price.usd === null ? "Price unknown" : `≈ $${price.usd.toFixed(2)} (${price.source})`;
   const summary = [
     model.label,
     body.duration !== undefined && `${body.duration} s`,

@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { DurationSlider, durationSteps } from "@/components/duration-slider";
 import { ListField } from "@/components/list-field";
+import { OptionChips } from "@/components/option-chips";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { isRatioField } from "@/lib/aspect";
 import { buildBody, isMediaField, requiredFields, validate, type FormValues, type JsonSchema } from "@/lib/json-schema";
 import type { ModelInfo } from "@/lib/model-types";
 
@@ -17,6 +20,8 @@ type Props = {
   disabled?: boolean;
   /** Renders a media field (name ends in _url / _urls). */
   renderMedia?: (name: string, prop: JsonSchema) => React.ReactNode;
+  /** Extra content under a field, such as the "Need another ratio?" links. */
+  renderHint?: (name: string) => React.ReactNode;
   /** Show only these fields. Leave out to show them all. */
   only?: string[];
   /** The "Advanced: edit JSON" switch (used on /lab). */
@@ -24,7 +29,7 @@ type Props = {
 };
 
 /** Builds the form from the model's JSON schema. No field is hard-coded. */
-export function ModelForm({ model, values, onChange, disabled, renderMedia, only, jsonEditor = true }: Props) {
+export function ModelForm({ model, values, onChange, disabled, renderMedia, renderHint, only, jsonEditor = true }: Props) {
   const [advanced, setAdvanced] = useState(false);
   const { always, either } = requiredFields(model.schema, values);
   const fields = Object.entries(model.schema.properties ?? {}).filter(([name, prop]) => prop.const === undefined && (!only || only.includes(name)));
@@ -52,6 +57,7 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, only
             onChange={(v) => set(name, v)}
             disabled={disabled}
             renderMedia={renderMedia}
+            hint={renderHint?.(name)}
           />
         ))
       )}
@@ -81,12 +87,17 @@ type FieldProps = {
   onChange: (value: unknown) => void;
   disabled?: boolean;
   renderMedia?: Props["renderMedia"];
+  hint?: React.ReactNode;
 };
 
-function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChange, disabled, renderMedia }: FieldProps) {
+/** Short lists are chips: everything is visible, and nothing opens over the next field. */
+const isShortList = (options: { label: string }[]) => options.length <= 6 && options.every((o) => o.label.length <= 12);
+
+function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChange, disabled, renderMedia, hint }: FieldProps) {
   const type = Array.isArray(prop.type) ? prop.type[0] : prop.type;
+  const labelId = `${id}-label`;
   const label = (
-    <Label htmlFor={id} className="flex items-baseline gap-1">
+    <Label id={labelId} htmlFor={id} className="flex items-baseline gap-1">
       {prop.title ?? name}
       {mark === "required" && <span className="text-red-400">*</span>}
       {mark === "one-of" && <span className="text-amber-400">†</span>}
@@ -96,12 +107,27 @@ function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChang
   const help = prop.description && <p className="text-xs text-muted-foreground">{prop.description}</p>;
 
   const options = choices ?? prop.enum?.map((o) => ({ value: o, label: String(o) }));
+  const seconds = name === "duration" ? durationSteps(prop) : null;
   let control: React.ReactNode;
   if (isMediaField(name)) {
     control = renderMedia ? (
       renderMedia(name, prop)
     ) : (
       <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">Connects in step 7</p>
+    );
+  } else if (seconds) {
+    control = <DurationSlider labelledBy={labelId} steps={seconds} value={value} onChange={onChange} disabled={disabled} />;
+  } else if (options && (isRatioField(prop) || (!choices && isShortList(options)))) {
+    control = (
+      <OptionChips
+        labelledBy={labelId}
+        options={options}
+        value={value}
+        onChange={onChange}
+        shapes={isRatioField(prop)}
+        clearable={mark !== "required" && prop.default === undefined}
+        disabled={disabled}
+      />
     );
   } else if (options) {
     const items = Object.fromEntries(options.map((o) => [String(o.value), o.label]));
@@ -169,6 +195,7 @@ function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChang
     <div className="flex flex-col gap-1.5">
       {label}
       {control}
+      {hint}
       {help}
     </div>
   );

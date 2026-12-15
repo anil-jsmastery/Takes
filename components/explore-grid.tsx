@@ -5,6 +5,8 @@ import { PlayIcon } from "lucide-react";
 import { toast } from "sonner";
 import { loadMoreVideos } from "@/app/explore/actions";
 import { Button } from "@/components/ui/button";
+import { useVideoShape } from "@/hooks/use-video-shape";
+import { fitStyle, ratioNumber } from "@/lib/aspect";
 import type { ExplorePage, ExploreVideo } from "@/lib/explore";
 
 /** The Explore cards plus "Load more". Only one video plays at a time. */
@@ -31,7 +33,7 @@ export function ExploreGrid({ initial }: { initial: ExplorePage }) {
 
   return (
     <>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {videos.map((v) => (
           <VideoCard key={v.id} video={v} playing={v.id === playingId} onPlay={() => setPlayingId(v.id)} onStop={() => setPlayingId((id) => (id === v.id ? null : id))} />
         ))}
@@ -51,6 +53,10 @@ type CardProps = { video: ExploreVideo; playing: boolean; onPlay: () => void; on
 
 function VideoCard({ video, playing, onPlay, onStop }: CardProps) {
   const ref = useRef<HTMLVideoElement>(null);
+  const { ratio, measure } = useVideoShape(ratioNumber(video.ratio));
+
+  // The page comes with its videos, so one can be loaded before React listens for it.
+  useEffect(() => measure(ref.current), [measure]);
 
   // Another card started playing: stop this one.
   useEffect(() => {
@@ -64,9 +70,19 @@ function VideoCard({ video, playing, onPlay, onStop }: CardProps) {
 
   return (
     <article className="flex flex-col gap-2">
-      <div className="relative aspect-video overflow-hidden rounded-lg border bg-black">
+      <div style={fitStyle(ratio)} className="relative overflow-hidden rounded-lg border bg-black">
         {/* #t=0.1 makes the browser show the first frame without playing. */}
-        <video ref={ref} src={`${video.url}#t=0.1`} preload="metadata" muted playsInline controls={playing} onEnded={onStop} className="size-full object-contain" />
+        <video
+          ref={ref}
+          onLoadedMetadata={(e) => measure(e.currentTarget)}
+          src={`${video.url}#t=0.1`}
+          preload="metadata"
+          muted
+          playsInline
+          controls={playing}
+          onEnded={onStop}
+          className="size-full object-contain"
+        />
         {!playing && (
           <button type="button" onClick={play} aria-label={`Play: ${video.prompt ?? "video"}`} className="group absolute inset-0 flex items-center justify-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-black/60 text-white transition group-hover:bg-black/80">

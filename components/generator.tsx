@@ -7,20 +7,24 @@ import { EditChip } from "@/components/edit-chip";
 import { GenerateButton } from "@/components/generate-button";
 import { MediaPicker } from "@/components/media-picker";
 import { ModelForm } from "@/components/model-form";
-import { ModelPicker } from "@/components/model-picker";
+import { ModelPicker, type ModelFilter } from "@/components/model-picker";
 import { Player } from "@/components/player";
+import { RatioHint } from "@/components/ratio-hint";
+import { StartImage } from "@/components/start-image";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { VersionsStrip } from "@/components/versions-strip";
 import { VIDEO_ON_TOP, VideoOnTop } from "@/components/video-on-top";
 import { ESTIMATE_PLACEHOLDER, usePendingFiles } from "@/hooks/use-pending-files";
 import { useTakePoll } from "@/hooks/use-take-poll";
-import { hasVideo } from "@/lib/edit-source";
+import { ratioNumber, ratiosOf } from "@/lib/aspect";
+import { hasVideo, ratioIn } from "@/lib/edit-source";
 import { generatorFields } from "@/lib/form-fields";
-import { buildBody, initialValues, type FormValues } from "@/lib/json-schema";
-import { DEFAULT_MODEL } from "@/lib/kinds";
+import { buildBody, type FormValues } from "@/lib/json-schema";
+import { DEFAULT_MODEL, kindText } from "@/lib/kinds";
 import { isVideoField, mapPending, videoFieldOf } from "@/lib/media";
 import type { PricedModel } from "@/lib/model-types";
+import { carrySettings, imageRoom, imageVersionOf, startImageField, startValues, takesMany } from "@/lib/start-image";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
@@ -39,6 +43,11 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   const [settings, setSettings] = useState<Record<string, FormValues>>({}); // what was changed, per model
   const [createPrompt, setCreatePrompt] = useState("");
   const [editPrompt, setEditPrompt] = useState("");
+  const [startImages, setStartImages] = useState<string[]>([]); // shared by all Create models
+  const [textSlug, setTextSlug] = useState<string | null>(null); // the text-to-video model an image made us leave
+  const [switchNote, setSwitchNote] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuFilter, setMenuFilter] = useState<(ModelFilter & { ratio?: string }) | null>(null);
   const [pending, startTransition] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
   const { files, addFile, uploadPending } = usePendingFiles();
@@ -65,7 +74,8 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   const prompt = editing ? editPrompt : createPrompt;
   const setPrompt = editing ? setEditPrompt : setCreatePrompt;
 
-  const values: FormValues = { ...(settings[model.slug] ?? initialValues(model.schema, model.cheap)), prompt };
+  const settingsOf = (m: PricedModel) => settings[m.slug] ?? startValues(m);
+  const values: FormValues = { ...settingsOf(model), prompt };
   // Every video input is the video on top: always for an edit, and when switched on for other models.
   // The server finds the take from this URL, and refuses videos that weren't made here.
   const videoFields = Object.entries(model.schema.properties ?? {}).flatMap(([name, prop]) => (isVideoField(name, prop) ? [name] : []));
@@ -74,11 +84,14 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     const url = name === videoField || (!editing && values[name] === VIDEO_ON_TOP) ? source?.resultUrl : undefined;
     filled[name] = url && name.endsWith("_urls") ? [url] : url;
   }
-  const withoutVideos = (v: FormValues) => Object.fromEntries(Object.entries(v).filter(([name]) => !videoFields.includes(name)));
+  const startField = editing ? undefined : startImageField(model);
+  if (startField) filled[startField] = takesMany(startField, model.schema.properties![startField]) ? startImages : startImages[0];
+  // The video on top and the start image are kept elsewhere, not in the model's settings.
+  const ownSettings = (v: FormValues) => Object.fromEntries(Object.entries(v).filter(([name]) => !videoFields.includes(name) && name !== startField));
   const body = buildBody(model.schema, filled);
 
   const changeSettings = (change: FormValues) =>
-    setSettings((prev) => ({ ...prev, [model.slug]: { ...(prev[model.slug] ?? initialValues(model.schema, model.cheap)), ...change } }));
+    setSettings((prev) => ({ ...prev, [model.slug]: { ...(prev[model.slug] ?? startValues(model)), ...change } }));
 
   /** Shows one take and puts its id in the URL, so a reload comes back to it. */
   function show(id: string, nextVersions: TakeJson[]) {
@@ -87,9 +100,55 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     window.history.replaceState(null, "", `?take=${id}`);
   }
 
-  function chooseModel(next: string) {
-    setSlug(next);
-    if (models.some((m) => m.slug === next)) setCreateSlug(next);
+  /** Selects a Create model, keeping the settings of `from` that fit it. */
+  function switchTo(next: PricedModel, from: PricedModel, note: string) {
+    const own = settingsOf(next);
+    setSettings((prev) => ({ ...prev, [next.slug]: { ...own, ...carrySettings(from, settingsOf(from), next) } }));
+    setSlug(next.slug);
+    setCreateSlug(next.slug);
+    setSwitchNote(`${note} ${next.label} · ${kindText(next.kind)}`);
+  }
+
+  function changeStartImages(images: string[]) {
+    setStartImages(images);
+    setSwitchNote(null);
+    const imageVersion = images.length ? imageVersionOf(model!, models) : undefined;
+    const textVersion = images.length ? undefined : models.find((m) => m.slug === textSlug);
+    if (imageVersion) {
+      setTextSlug(model!.slug);
+      switchTo(imageVersion, model!, "Switched to");
+    } else if (textVersion) {
+      setTextSlug(null);
+      switchTo(textVersion, model!, "Switched back to");
+    }
+  }
+
+  function chooseModel(nextSlug: string) {
+    const next = [...models, ...editModels].find((m) => m.slug === nextSlug);
+    if (!next) return;
+    setSlug(next.slug);
+    setSwitchNote(null);
+    const ratio = menuFilter?.ratio; // picked from "models with 21:9": start with that ratio
+    if (ratio) setSettings((prev) => ({ ...prev, [next.slug]: { ...settingsOf(next), aspect_ratio: ratio } }));
+    if (editModels.includes(next)) return;
+    setCreateSlug(next.slug);
+    setTextSlug(null);
+    const room = imageRoom(next);
+    if (startImages.length > room) {
+      setStartImages(startImages.slice(0, room));
+      toast.info(`This model takes ${room === 1 ? "one image, so only the first one was" : `${room} images, so only the first ${room} were`} kept.`);
+    }
+    // The image stays when the model changes, so a text-to-video model becomes its image-to-video version.
+    const imageVersion = startImages.length ? imageVersionOf(next, models) : undefined;
+    if (imageVersion) {
+      setTextSlug(next.slug);
+      switchTo(imageVersion, next, "Your image is kept. Switched to");
+    }
+  }
+
+  function openMenu(filter: ModelFilter & { ratio?: string }) {
+    setMenuFilter(filter);
+    setMenuOpen(true);
   }
 
   function startNew() {
@@ -101,12 +160,15 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   }
 
   function submit(idempotencyKey: string) {
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); // the progress shows up there
+    // The progress shows up there. scroll-padding-top in globals.css leaves room for the sticky header.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    topRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     startTransition(async () => {
       const finalBody = await uploadPending(body);
       if (!finalBody) return;
       // Keep the uploaded URLs, so a second try doesn't upload again. Video fields keep following the video on top.
-      changeSettings(withoutVideos(finalBody));
+      changeSettings(ownSettings(finalBody));
+      if (startField && finalBody[startField]) setStartImages([finalBody[startField]].flat() as string[]);
       const result = await createTake(model!.slug, finalBody, idempotencyKey);
       if ("error" in result) return void toast.error(result.error);
       if (editing) setSentEditId(result.take.id);
@@ -115,17 +177,34 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   }
 
   // Needed media (such as a first frame) sits next to the prompt; everything else is under "More settings".
-  const { main: mainFields, more: moreFields } = generatorFields(model, filled);
+  const { main: mainFields, more: moreFields } = generatorFields(model, filled, startField);
 
   const fields = (only: string[]) => (
     <ModelForm
       key={model.slug}
       model={model}
       values={filled}
-      onChange={(next) => changeSettings(withoutVideos(next))}
+      onChange={(next) => changeSettings(ownSettings(next))}
       disabled={pending}
       only={only}
       jsonEditor={false}
+      renderHint={(name) =>
+        name === "aspect_ratio" && (
+          <RatioHint
+            model={model}
+            // With an image on the form, only count models that can use it.
+            models={editing ? editModels : models.filter((m) => !startImages.length || startImageField(m))}
+            onFind={(ratio) =>
+              openMenu({
+                label: `Supports ${ratio}`,
+                ratio,
+                keep: (m) => ratiosOf(m).includes(ratio) && editModels.includes(m) === editing && (editing || !startImages.length || !!startImageField(m)),
+              })
+            }
+            disabled={pending}
+          />
+        )
+      }
       renderMedia={(name, prop) =>
         videoFields.includes(name) ? (
           <VideoOnTop
@@ -151,17 +230,23 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     />
   );
 
-  const blockedReason =
-    !editing || source
+  const unusedImage = !editing && startImages.length > 0 && !startField;
+  const blockedReason = unusedImage
+    ? "This model can't start from an image. Pick an image model, or remove the image."
+    : !editing || source
       ? undefined
       : take && !isDone(take.status)
         ? "You can edit this video when it's finished."
         : "There is no finished video on top to edit. Pick another version, or choose a Create model.";
 
+  // While a new take is being sent, its shape is the one on the form. An edit keeps the shape of its video.
+  const formRatio = ratioNumber(values.aspect_ratio);
+  const ratio = pending ? (formRatio ?? (editing && take ? ratioIn(take, versions) : null)) : take && ratioIn(take, versions);
+
   return (
     <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 sm:p-5">
-      <div ref={topRef} className="flex scroll-mt-4 flex-col gap-3">
-        <Player take={take} slow={slow} submitting={pending} />
+      <div ref={topRef} className="flex flex-col gap-3">
+        <Player take={take} slow={slow} submitting={pending} ratio={ratio} />
         {take && <VersionsStrip versions={versions} selectedId={take.id} onSelect={(id) => show(id, versions)} disabled={pending} />}
         {take && (
           <button
@@ -175,8 +260,31 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         )}
       </div>
 
-      <ModelPicker models={models} editModels={editModels} canEdit={source !== null} value={model.slug} onChange={chooseModel} disabled={pending} />
+      <ModelPicker
+        models={models}
+        editModels={editModels}
+        canEdit={source !== null}
+        value={model.slug}
+        onChange={chooseModel}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        filter={menuFilter}
+        onClearFilter={() => setMenuFilter(null)}
+        disabled={pending}
+      />
       {editing && source && <EditChip source={source} versions={versions} onStop={() => setSlug(createSlug)} disabled={pending} />}
+      {!editing && (
+        <StartImage
+          model={model}
+          images={startImages}
+          onChange={changeStartImages}
+          addFile={addFile}
+          pendingFiles={files}
+          note={switchNote}
+          onPickImageModel={() => openMenu({ label: "Image to video", keep: (m) => m.kind === "image-to-video" })}
+          disabled={pending}
+        />
+      )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="prompt">Prompt</Label>
         <Textarea
