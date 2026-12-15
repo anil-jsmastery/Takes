@@ -11,7 +11,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | First video via API script (step 3) | 20:46 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
 | First video via API in the app (step 4) | 20:53 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
 | MCP connected in Claude Code | between 21:0x and 21:22 (+0545), 15 Dec 2026 (connected when checked at 21:22) | (Anil: fill from signup time) |
-| First video via MCP (step 8) | not reached: MiniMax H3 Lite isn't offered over the MCP | |
+| First video via MCP (step 8) | 21:55 (+0545), 15 Dec 2026, with Seedance 2.0 Mini (MiniMax H3 Lite isn't offered over the MCP) | (Anil: fill from signup time) |
 | First video via CLI (optional) | | |
 
 ## Generation timings and cost
@@ -21,6 +21,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | Step 3 smoke (script) | API | minimax/h3-lite/text-to-video | 4 s, 480P, default 16:9 | 79.4 (queued 0.3 s → in_progress 2.7 s → completed 78.9 s) | $0.10 (estimate endpoint; matches docs $0.025/s × 4) |
 | Step 4 app take `db9e0988` | API (app server action + polling route) | minimax/h3-lite/text-to-video | 4 s, 480P, 16:9 | 161 (queued <4 s, then in_progress; measured by 3 s app polling) | $0.10 (estimate) |
 | Step 7 image-to-video take `d5c3cf36` | API (script calling the app's server actions) | minimax/h3-lite/image-to-video | 4 s, 480P, aspect `auto`, one 248 KB JPG | 135 (queued until about 9 s, then in_progress; upload took 2.0 s before submit) | $0.10 (estimate) |
+| Step 8 MCP take `462beda7` | MCP (Claude Code) | seedance_2_0_mini (text-to-video) | 4 s, 480p, 16:9, audio off | 72 (from the credit charge to the file's timestamp) | 2 credits |
 
 ## 2. Free tier
 
@@ -43,6 +44,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - `POST /estimate/<model-path>` works and returned `{"usd": ...}` = $0.10 for MiniMax H3 Lite 4 s 480P, exactly the page's per-second price.
 - Submit → status → completed in 3 calls; status JSON matched the model page's output schema (`video.url`, `status_url`, `cancel_url`). First call worked with no auth trouble.
 - Completed status includes `expires_at` (7 days after completion), as the requests page says.
+- The first MCP generation worked first time. The quote (2 credits) matched the charge (280 → 278), and the finished MP4 was silent, as asked with `generate_audio: false`.
 - Image-to-video worked first time with a 248 KB JPG uploaded through `/files/generate-upload-url`. `aspect_ratio: "auto"` followed the portrait photo: 853×1280 in, 480×736 out.
 
 ### Broken or missing
@@ -60,6 +62,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs gap (DELETE):** the docs say `DELETE /requests/{id}` returns 200 `{"status":"deleted"}` even when already deleted, but don't cover unknown IDs. A made-up ID returns `404 {"detail":"Not found"}`. The app treats 404 as "already gone". (The documented 409 for running requests wasn't tested, because it would need a paid running job.)
 - **API/MCP mismatch (models):** `minimax/h3-lite/*` works on the API but is missing from the MCP's video list (72 entries, 15 Dec 2026). The MCP has `minimax_h3` (2K only), `minimax_h3_max` (5 s minimum) and `minimax_hailuo`. Model IDs also differ in style: `minimax/h3-lite/text-to-video` on the API, `minimax_h3_max` on the MCP.
 - **MCP note:** `models_explore` list for video returns about 108,000 characters, too big for one Claude Code tool result; `search` is the practical way to find a model.
+- **MCP gap (expiry):** the finished job from `jobs_wait` has no expiry date, while the API returns `expires_at`. The MCP take's `expires_at` is empty in our database.
 - **Docs gap (default framing):** the image-to-video page says output framing adapts to the keyframe, but `aspect_ratio` defaults to `16:9`. It doesn't say which wins when a portrait image is sent without `aspect_ratio`. We sent `auto`.
 - **Docs gap (audio and length):** the H3 Lite pages never mention audio, and there is no audio parameter, but the image-to-video MP4 has an AAC audio track. The 4 s request returned 4.46 s of video.
 - **Docs gap:** no balance endpoint is documented, so the app can't show the remaining USD balance.
@@ -69,13 +72,13 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | | API (in the app) | MCP (Claude Code) |
 |---|---|---|
 | Setup time | Not timed separately. First API video came 5 min into step 3, with the key already in place | Not timed. Added and signed in by hand, after 21:0x and before 21:22 |
-| Time to first video | 79 s (script), 161 s (app); image-to-video later took 135 s | None made: H3 Lite isn't available |
-| Tool calls / requests to finish one video | 1 submit + repeated status polls (plus 1 free estimate) | Unknown. Nothing was submitted |
-| Paid with | USD balance: $0.10 per 4 s 480P video, text or image input. Three videos, $0.30 in total | Plan credits: 0 used (280 before and after) |
-| Same model available? | Yes, `minimax/h3-lite/text-to-video` and `image-to-video` | No. Closest: `minimax_h3_max`, 5 s minimum, quoted at 7.5 credits for 5 s at 480p |
-| Problems | Docs mismatches listed above. No failed generations in three | `unknown model "minimax_h3_lite"`, checked twice |
+| Time to first video | 79 s (script), 161 s (app); image-to-video later took 135 s | 72 s from submit to finished file (Seedance 2.0 Mini, 4 s, 480p), found by the third wait call within 79 s |
+| Tool calls / requests to finish one video | 1 submit + repeated status polls (plus 1 free estimate) | 6 MCP calls: 1 model lookup, 1 cost check, 1 submit, 3 `jobs_wait` (15 s each at most, with a 10 s pause between, as the server asks). Plus 1 Neon call to save the row |
+| Paid with | USD balance: $0.10 per 4 s 480P video, text or image input. Three videos, $0.30 in total | Plan credits: 2 for one 4 s 480p video (280 → 278) |
+| Same model available? | Yes, `minimax/h3-lite/text-to-video` and `image-to-video` | No. We used `seedance_2_0_mini` instead. Closest MiniMax: `minimax_h3_max`, 5 s minimum, quoted at 7.5 credits for 5 s at 480p |
+| Problems | Docs mismatches listed above. No failed generations in three | `unknown model "minimax_h3_lite"`, checked twice. Nothing broke with Seedance 2.0 Mini |
 
-So far this compares setup and model coverage only. Speed and cost per video can't be compared until one MCP video is made.
+Read the speed and cost rows with care: the prompt, length and resolution setting match step 4, but the models differ (MiniMax H3 Lite on the API, Seedance 2.0 Mini on the MCP). There is only one MCP run, and credits aren't converted to dollars.
 
 ## 8. Surprises
 
