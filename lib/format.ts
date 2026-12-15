@@ -18,6 +18,12 @@ export function formatExpiry(expiresAt: string | null, now = Date.now()) {
   return `Expires in ${hours} hour${hours === 1 ? "" : "s"}`;
 }
 
+/** "212 KB" or "13.2 MB". */
+export function formatBytes(bytes: number) {
+  const mb = bytes / 1024 / 1024;
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 export function formatUsd(usd: number | string | null | undefined) {
   if (usd === null || usd === undefined || usd === "") return null;
   return `$${Number(usd).toFixed(2)}`;

@@ -8,11 +8,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { requestFill } from "@/lib/form-bridge";
+import { IS_LOCAL } from "@/lib/is-local";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
-
-// Deleting is only offered when the app runs locally (the server checks this too).
-const CAN_DELETE = process.env.NODE_ENV === "development";
 
 type Props = { take: TakeJson; open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -122,7 +120,7 @@ export function TakeDialog({ take, open, onOpenChange }: Props) {
                 {pending ? "Deleting…" : "Yes, delete"}
               </Button>
             </div>
-          ) : !CAN_DELETE ? null : (
+          ) : !IS_LOCAL ? null /* the server refuses it too */ : (
             <Button variant="destructive" size="sm" onClick={() => setConfirming(true)} disabled={!isDone(take.status) && take.source === "api"}>
               Delete
             </Button>

@@ -1,11 +1,10 @@
 import "server-only";
 import { estimate } from "./higgsfield";
 import { validate, type FormValues } from "./json-schema";
-import { publicMaxSeconds } from "./limits";
 import { videoFieldOf } from "./media";
 import type { ModelInfo, Price, PricedModel } from "./model-types";
 import { loadModels } from "./models";
-import { sampleInput, toPublicModel } from "./public-model";
+import { sampleInput } from "./price-input";
 
 /**
  * What one take costs in USD and where that number came from, or null when there is no known number.
@@ -36,21 +35,16 @@ async function usdFrom(model: ModelInfo): Promise<number | null> {
   if (cached && cached.until > Date.now()) return cached.usd;
 
   const input = sampleInput(model);
-  const fits = validate(model.schema, input).length === 0; // false when the model can't make a video this short
+  const fits = validate(model.schema, input).length === 0; // false when the model file's cheap values don't match its schema
   const price = fits ? await priceOf(model, input, videoFieldOf(model.schema) ? SAMPLE_SOURCE_SECONDS : 0).catch(() => null) : null;
   const usd = price?.usd ?? null;
   priceCache.set(model.path, { usd, until: Date.now() + (usd === null ? 60_000 : HOUR_MS) });
   return usd;
 }
 
-/** Models of these kinds, narrowed to the public limits, cheapest first (text-to-video before image-to-video). Models without a price come last. */
+/** Models of these kinds, cheapest first (text-to-video before image-to-video). Models without a price come last. */
 export async function loadPricedModels(kinds: string[]): Promise<PricedModel[]> {
   const models = loadModels().filter((m) => kinds.includes(m.kind));
-  const priced = await Promise.all(
-    models.map(async (m) => {
-      const model = toPublicModel(m, publicMaxSeconds());
-      return { ...model, usdFrom: await usdFrom(model) };
-    }),
-  );
+  const priced = await Promise.all(models.map(async (m) => ({ ...m, usdFrom: await usdFrom(m) })));
   return priced.sort((a, b) => (a.usdFrom ?? Infinity) - (b.usdFrom ?? Infinity) || b.kind.localeCompare(a.kind));
 }

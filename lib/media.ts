@@ -4,14 +4,16 @@ import type { JsonSchema } from "./json-schema";
 
 export type MediaKind = "image" | "video" | "audio";
 
-// The formats the Higgsfield file-uploads docs accept.
+// The upload formats we accept. Higgsfield's file-uploads docs accept these too.
 export const UPLOAD_TYPES: Record<MediaKind, readonly string[]> = {
-  image: ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"],
+  image: ["image/jpeg", "image/png", "image/webp"],
   video: ["video/mp4"],
   audio: ["audio/wav", "audio/x-wav"],
 };
 
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB per file
+// Vercel refuses requests over 4.5 MB. Images are shrunk in the browser first (lib/shrink-image.ts).
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const MAX_UPLOAD_TEXT = "4 MB";
 
 // A local file waiting to be uploaded is stored in the form as "pending-upload:<id>".
 export const PENDING_PREFIX = "pending-upload:";

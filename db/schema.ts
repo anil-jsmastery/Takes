@@ -6,7 +6,7 @@ export const generations = pgTable("generations", {
   // The take whose video was used as input (an edit). Empty for an original.
   parentId: uuid("parent_id").references((): AnyPgColumn => generations.id, { onDelete: "set null" }),
   userId: text("user_id"), // Clerk user id of whoever made it. Empty for takes from before sign-in, and for MCP and CLI takes.
-  ipHash: text("ip_hash"), // SHA-256 of the visitor's IP, for the per-visitor limit. Never the raw IP.
+  ipHash: text("ip_hash"), // No longer used (removed in step 13). Takes from steps 11 and 12 still have a value.
   source: text("source").$type<"api" | "mcp" | "cli">().notNull().default("api"),
   kind: text("kind").notNull(), // e.g. text-to-video, image-to-video, video-extend
   model: text("model").notNull(), // Higgsfield model path

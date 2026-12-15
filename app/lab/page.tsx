@@ -7,27 +7,17 @@ import { Gallery } from "@/components/gallery";
 import { Studio } from "@/components/studio";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { generations, getDb } from "@/db";
-import { isAdmin, signedInUserId } from "@/lib/auth";
-import { publicMaxSeconds } from "@/lib/limits";
+import { IS_LOCAL } from "@/lib/is-local";
 import { loadModels } from "@/lib/models";
-import { toPublicModel } from "@/lib/public-model";
 import { toTakeJson } from "@/lib/take-json";
 
 export const metadata: Metadata = { title: "Lab · Takes" };
 
 type SearchParams = Promise<{ take?: string; page?: string }>;
 
+/** Only under `npm run dev`. A deployed app answers 404. */
 export default function LabPage({ searchParams }: { searchParams: SearchParams }) {
-  return (
-    <Suspense>
-      <AdminLab searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-/** Only for TAKES_ADMIN_EMAILS. Nothing below is loaded until this check has passed. */
-async function AdminLab({ searchParams }: { searchParams: SearchParams }) {
-  if (!(await isAdmin(await signedInUserId()))) notFound();
+  if (!IS_LOCAL) notFound();
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
       <header className="mb-8">
@@ -77,7 +67,5 @@ async function StudioLoader({ searchParams }: { searchParams: Promise<{ take?: s
     .limit(24);
   const finishedTakes = finished.map((t) => ({ id: t.id, url: t.url!, prompt: t.prompt }));
 
-  // The lab has the same limits as the landing page, so its form shows only what the server accepts.
-  const models = loadModels().map((m) => toPublicModel(m, publicMaxSeconds()));
-  return <Studio models={models} initialTake={initialTake} finishedTakes={finishedTakes} />;
+  return <Studio models={loadModels()} initialTake={initialTake} finishedTakes={finishedTakes} />;
 }

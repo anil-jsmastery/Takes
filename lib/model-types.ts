@@ -24,7 +24,7 @@ export const modelFileSchema = z.object({
 export type PriceSource = "api" | "parsed" | "model file";
 export type Price = { usd: number; source: PriceSource };
 
-/** A model plus its lowest price. usdFrom is null when the price isn't known; the model can't be used then. */
+/** A model plus its lowest price. usdFrom is null when the price isn't known. */
 export type PricedModel = ModelInfo & { usdFrom: number | null };
 
 export type ModelInfo = Omit<z.infer<typeof modelFileSchema>, "schema"> & { slug: string; schema: JsonSchema };

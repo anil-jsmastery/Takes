@@ -1,6 +1,6 @@
 import type { Take } from "@/db/schema";
 
-// A take as the browser sees it: dates are ISO strings, and the visitor's IP hash and user id are left out.
+// A take as the browser sees it: dates are ISO strings, and the user id and old IP hash are left out.
 export type TakeJson = Omit<Take, "ipHash" | "userId" | "createdAt" | "submittedAt" | "completedAt" | "expiresAt" | "checkedAt"> & {
   createdAt: string;
   submittedAt: string | null;

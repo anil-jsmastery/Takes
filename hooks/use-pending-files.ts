@@ -14,9 +14,9 @@ export const ESTIMATE_PLACEHOLDER = "https://example.com/pending-upload.jpg";
 export function usePendingFiles() {
   const [files, setFiles] = useState<Record<string, PendingFile>>({});
 
-  function addFile(file: File) {
+  function addFile(file: File, note?: string) {
     const id = `${PENDING_PREFIX}${crypto.randomUUID()}`;
-    setFiles((prev) => ({ ...prev, [id]: { file, preview: URL.createObjectURL(file) } }));
+    setFiles((prev) => ({ ...prev, [id]: { file, preview: URL.createObjectURL(file), note } }));
     return id;
   }
 

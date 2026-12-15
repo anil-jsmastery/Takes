@@ -68,7 +68,7 @@ You build it with Claude Code, one step at a time: `/step 1`, `/step 2`, and so 
 
 ### Step 4: Any model, text to video in the app
 - **Prompt:** `/step 4`
-- **During:** add `TAKES_DAILY_LIMIT_USD=2` to `.env.local`.
+- **During:** nothing to add. (Step 13 removed the daily limit this step used to need.)
 - **After:**
   - The model menu lists your saved models, and the form changes with the model.
   - Make one video in the browser on the cheapest model. Reload the page halfway through: the take keeps going.

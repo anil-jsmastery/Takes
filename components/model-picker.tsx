@@ -6,7 +6,7 @@ import type { PricedModel } from "@/lib/model-types";
 
 type Props = { id: string; label: string; models: PricedModel[]; value: string; onChange: (slug: string) => void; showKind?: boolean; disabled?: boolean };
 
-/** A model menu with prices. Models without a known price are listed but can't be picked. */
+/** A model menu with prices. Models without a known price say so, and come last. */
 export function ModelPicker({ id, label, models, value, onChange, showKind, disabled }: Props) {
   const nameOf = (m: PricedModel) =>
     [m.label, showKind && m.kind.replaceAll("-", " "), m.usdFrom === null ? "price unknown" : `from $${m.usdFrom.toFixed(2)}`].filter(Boolean).join(" · ");
@@ -21,7 +21,7 @@ export function ModelPicker({ id, label, models, value, onChange, showKind, disa
         </SelectTrigger>
         <SelectContent>
           {models.map((m) => (
-            <SelectItem key={m.slug} value={m.slug} disabled={m.usdFrom === null}>
+            <SelectItem key={m.slug} value={m.slug}>
               {nameOf(m)}
             </SelectItem>
           ))}
