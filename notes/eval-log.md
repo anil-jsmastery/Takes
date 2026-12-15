@@ -9,7 +9,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | Started Higgsfield signup | | 0 |
 | API key created | | |
 | First video via API script (step 3) | 20:46 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
-| First video via API in the app (step 4) | | |
+| First video via API in the app (step 4) | 20:53 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
 | MCP connected in Claude Code | | |
 | First video via MCP (step 8) | | |
 | First video via CLI (optional) | | |
@@ -19,6 +19,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | Take | Route | Model | Settings | Seconds to complete | Cost ($ or credits) |
 |---|---|---|---|---|---|
 | Step 3 smoke (script) | API | minimax/h3-lite/text-to-video | 4 s, 480P, default 16:9 | 79.4 (queued 0.3 s → in_progress 2.7 s → completed 78.9 s) | $0.10 (estimate endpoint; matches docs $0.025/s × 4) |
+| Step 4 app take `db9e0988` | API (app server action + polling route) | minimax/h3-lite/text-to-video | 4 s, 480P, 16:9 | 161 (queued <4 s, then in_progress; measured by 3 s app polling) | $0.10 (estimate) |
 
 ## 2. Free tier
 
@@ -63,5 +64,6 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - Build kit: `plan/step-1.md` scaffolds into `_app`, but `create-next-app` refuses it ("name cannot start with an underscore"); used `takes-scaffold`.
 - Build kit: `BUILD.md` step 3 says add `HF_API_KEY_ID` / `HF_API_KEY_SECRET`; `CLAUDE.md` and the plan use one `HF_CREDENTIALS`. We use `HF_CREDENTIALS`.
 - Next.js 16.5.1 scaffolds with `cacheComponents: true`, so every database read must sit inside `<Suspense>`.
+- Same model and settings took 79 s (step 3) and 161 s (step 4): generation time roughly doubles between runs.
 - First API video (step 3): 79 s end to end, almost all of it `in_progress`; queue wait was ~2 s.
 -

@@ -1,0 +1,66 @@
+{
+  "path": "bytedance/seedance-2.5/image-to-video",
+  "label": "Seedance 2.5",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/seedance-2-5-i2v.md",
+  "schema": {
+    "type": "object",
+    "required": [
+      "image_url"
+    ],
+    "properties": {
+      "draft": {
+        "type": "boolean",
+        "default": false,
+        "description": "Generate a 480p MP4 draft with standard bitrate for later finalization."
+      },
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "default": 5,
+        "maximum": 30,
+        "minimum": 4
+      },
+      "image_url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "type": "string",
+        "default": "720p"
+      },
+      "bitrate_mode": {
+        "enum": [
+          "standard",
+          "high"
+        ],
+        "type": "string",
+        "default": "high"
+      },
+      "end_image_url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "generate_audio": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "additionalProperties": false
+  },
+  "cheap": {
+    "duration": 4,
+    "resolution": "480p",
+    "generate_audio": false
+  }
+}

@@ -1,10 +1,12 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Suspense } from "react";
+import { eq } from "drizzle-orm";
+import { Studio } from "@/components/studio";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { generations, getDb } from "@/db";
+import { loadModels } from "@/lib/models";
+import { toTakeJson } from "@/lib/take-json";
 
-export default function Home() {
+export default function Home({ searchParams }: { searchParams: Promise<{ take?: string }> }) {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
       <header className="mb-8">
@@ -17,29 +19,18 @@ export default function Home() {
         <Card>
           <CardHeader>
             <CardTitle>New take</CardTitle>
-            <CardDescription>Connects in step 4</CardDescription>
+            <CardDescription>Pick a model; the form builds itself from its schema.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label>Model</Label>
-              <Select disabled>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Choose a model" />
-                </SelectTrigger>
-              </Select>
-            </div>
-            <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-              The model&apos;s fields will show up here.
-            </div>
-            <Button disabled>Generate</Button>
+          <CardContent>
+            <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+              <StudioLoader searchParams={searchParams} />
+            </Suspense>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              Takes <Badge variant="secondary">0</Badge>
-            </CardTitle>
+            <CardTitle>Takes</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="py-12 text-center text-sm text-muted-foreground">
@@ -50,4 +41,15 @@ export default function Home() {
       </div>
     </main>
   );
+}
+
+/** Reads ?take=<id> so a reload picks up the take that was running. */
+async function StudioLoader({ searchParams }: { searchParams: Promise<{ take?: string }> }) {
+  const { take: takeId } = await searchParams;
+  let initialTake = null;
+  if (takeId && /^[0-9a-f-]{36}$/i.test(takeId)) {
+    const [row] = await getDb().select().from(generations).where(eq(generations.id, takeId));
+    if (row) initialTake = toTakeJson(row);
+  }
+  return <Studio models={loadModels()} initialTake={initialTake} />;
 }
