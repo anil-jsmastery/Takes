@@ -1,0 +1,77 @@
+"use client";
+
+import { useState } from "react";
+import { CancelButton } from "@/components/cancel-button";
+import { StatusBadge } from "@/components/status-badge";
+import { useNow } from "@/hooks/use-now";
+import { hasVideo } from "@/lib/edit-source";
+import { formatDuration, formatExpiry, tookText } from "@/lib/format";
+import { isDone } from "@/lib/status";
+import type { TakeJson } from "@/lib/take-json";
+
+type Props = {
+  take: TakeJson | null;
+  slow: boolean;
+  /** Generate was confirmed, and the submit is still on its way. */
+  submitting: boolean;
+};
+
+const AREA = "relative flex aspect-video w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-lg p-4 text-center text-sm";
+
+/** The top of the generator: a placeholder, the progress, the finished video, or what went wrong. */
+export function Player({ take, slow, submitting }: Props) {
+  if (submitting) return <Working key="submitting" status="submitting" />;
+  if (!take) return <div className={`${AREA} border border-dashed text-muted-foreground`}>Your video will appear here</div>;
+  if (!isDone(take.status)) {
+    return (
+      <Working status={take.status} since={new Date(take.submittedAt ?? take.createdAt).getTime()} slow={slow}>
+        {take.status === "queued" && <CancelButton takeId={take.id} />}
+      </Working>
+    );
+  }
+  if (hasVideo(take)) {
+    const facts = [tookText(take.submittedAt, take.completedAt), formatExpiry(take.expiresAt)].filter(Boolean);
+    return (
+      <div className="flex flex-col gap-2">
+        {/* The key makes the browser load the new file when another version is picked. */}
+        <video key={take.id} src={take.resultUrl} controls autoPlay muted loop playsInline className="aspect-video w-full rounded-lg bg-black object-contain" />
+        {facts.length > 0 && <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className={`${AREA} border`} role="status">
+      {take.status === "completed" ? (
+        <p className="text-muted-foreground">
+          {take.resultUrl ? "This video has expired. Higgsfield keeps videos for about 7 days." : "This take finished without a video."}
+        </p>
+      ) : (
+        <>
+          <StatusBadge status={take.status} />
+          {take.status !== "canceled" && <p className="max-h-full overflow-y-auto text-red-400">{take.error ?? "No video was made."}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+type WorkingProps = { status: string; since?: number; slow?: boolean; children?: React.ReactNode };
+
+function Working({ status, since, slow, children }: WorkingProps) {
+  const now = useNow();
+  const [shownAt] = useState(now); // stands in for `since` while submitting
+  return (
+    <div className={`${AREA} bg-muted/50`}>
+      <div aria-hidden className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-foreground/10 to-transparent motion-reduce:hidden" />
+      <div role="status">
+        <StatusBadge status={status} />
+      </div>
+      {/* The server's clock is a moment behind the browser's, so the first text may differ. */}
+      <span className="text-2xl tabular-nums" suppressHydrationWarning>
+        {formatDuration(now - (since ?? shownAt))}
+      </span>
+      {slow && <p className="text-amber-300">Still working, videos can take several minutes.</p>}
+      {children && <div className="relative">{children}</div>}
+    </div>
+  );
+}

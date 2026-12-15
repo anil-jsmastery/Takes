@@ -36,7 +36,8 @@ export function useTakePoll(initial: TakeJson | null) {
     async function tick() {
       try {
         const res = await fetch(`/api/generations/${id}`, { cache: "no-store" });
-        if (res.ok && !stopped) setTake((await res.json()) as TakeJson);
+        const next = res.ok ? ((await res.json()) as TakeJson) : null;
+        if (next && !stopped) setTake(next); // stopped: another take (or none) is shown now
       } catch {
         // Network blip: try again on the next tick.
       }

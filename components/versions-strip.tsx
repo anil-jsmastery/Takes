@@ -4,10 +4,10 @@ import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 import { cn } from "@/lib/utils";
 
-type Props = { versions: TakeJson[]; selectedId: string; onSelect: (id: string) => void };
+type Props = { versions: TakeJson[]; selectedId: string; onSelect: (id: string) => void; disabled?: boolean };
 
 /** The original video and its edits, oldest first. Click one to load it. */
-export function VersionsStrip({ versions, selectedId, onSelect }: Props) {
+export function VersionsStrip({ versions, selectedId, onSelect, disabled }: Props) {
   if (versions.length < 2) return null;
   return (
     <div className="flex gap-3 overflow-x-auto pb-1" aria-label="Versions">
@@ -16,6 +16,7 @@ export function VersionsStrip({ versions, selectedId, onSelect }: Props) {
           key={v.id}
           type="button"
           onClick={() => onSelect(v.id)}
+          disabled={disabled}
           aria-pressed={v.id === selectedId}
           title={v.prompt ?? undefined}
           className={cn("w-32 shrink-0 overflow-hidden rounded-md border text-left text-xs", v.id === selectedId ? "border-foreground" : "opacity-70 hover:opacity-100")}

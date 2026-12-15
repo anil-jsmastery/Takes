@@ -127,8 +127,14 @@ Never wait for a video inside a server request or server action, because videos 
   - Generating and editing always need a signed-in user. There is no switch for this. `createTake` checks it on the server before anything else: before any price check, database call or Higgsfield call. `uploadMedia` and `estimateTake` check it first too. Never rely on `proxy.ts` or the UI for this.
   - Every new take saves the Clerk user id in `userId`. Older takes, and MCP and CLI takes, have null. Never send `userId` to the browser.
   - Auth helpers live in `lib/auth.ts`. `proxy.ts` only runs Clerk, so the session can be read.
-- **Pages:** `/` is the landing page with the generator and prompt edits, `/explore` is the public list of finished videos, `/lab` is the old test bench (gallery and JSON editor), and `/sign-in` and `/sign-up` are Clerk's forms. `/lab` works only under `npm run dev`; a deployed app answers 404.
+- **Pages:** `/` is the landing page with the one-panel generator, `/explore` is the public list of finished videos, `/lab` is the old test bench (gallery and JSON editor), and `/sign-in` and `/sign-up` are Clerk's forms. `/lab` works only under `npm run dev`; a deployed app answers 404.
 - **No video storage.** We keep Higgsfield's result URL in the database. Videos expire after about 7 days (`expiresAt`), and Explore hides expired ones.
+- **One-panel generator (`components/generator.tsx`):** one card on `/`, in this order on every screen size: player, versions strip, "Start new", model menu, form.
+  - The player (`components/player.tsx`) is the only place for the placeholder, the progress, the video and errors.
+  - One model menu with two groups: "Create", and "Edit this video", which is disabled until a finished video is on top. The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
+  - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown.
+  - Never switch the model automatically when a video finishes. Only the menu, the chip's × and "Start new" change it.
+  - Placeholders are fainter and italic (set in `components/ui/`), so they don't look like typed text.
 - **Edits:** an edit is a new take. Its `parentId` is the edited take, and that take's `resultUrl` is the video input.
 - **No money limits** (removed in step 13): no off switch, daily cap, visitor limit, or cap on duration and resolution. Anyone signed in can use everything the model's schema allows.
 - `createTake` in `app/actions.ts` is the only way to submit. After the sign-in check, it checks on the server, from any page:

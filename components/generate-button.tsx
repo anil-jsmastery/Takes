@@ -12,7 +12,10 @@ type Props = {
   model: ModelInfo;
   body: FormValues;
   pending: boolean;
-  label?: string;
+  /** Edit models say "Edit video" instead of "Generate". */
+  edit?: boolean;
+  /** Why this can't be sent yet, e.g. no finished video to edit. Shown instead of a price. */
+  blockedReason?: string;
   /** Called once per confirmed click, with that click's idempotency key. */
   onConfirm: (idempotencyKey: string) => void;
 };
@@ -20,8 +23,15 @@ type Props = {
 /** Generate when signed in, "Sign in to generate" when not. The server checks this again. */
 export function GenerateButton(props: Props) {
   const { isLoaded, isSignedIn } = useAuth();
-  if (isSignedIn) return <PricedGenerateButton {...props} />;
-  if (!isLoaded) return <Button disabled>{props.label ?? "Generate"}</Button>;
+  if (isSignedIn && !props.blockedReason) return <PricedGenerateButton {...props} />;
+  if (isSignedIn || !isLoaded) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Button disabled>{labelOf(props.edit)}</Button>
+        {isSignedIn && <p className="text-xs text-muted-foreground">{props.blockedReason}</p>}
+      </div>
+    );
+  }
   return (
     // After signing in, Clerk comes back to this page, including ?take=<id>.
     <SignInButton>
@@ -30,8 +40,10 @@ export function GenerateButton(props: Props) {
   );
 }
 
+const labelOf = (edit?: boolean) => (edit ? "Edit video" : "Generate");
+
 /** Generate button with a live cost preview and a confirm dialog before anything is spent. */
-function PricedGenerateButton({ model, body, pending, label = "Generate", onConfirm }: Props) {
+function PricedGenerateButton({ model, body, pending, edit, onConfirm }: Props) {
   // The last answer, and the form it was for. usd null without an error means the price is unknown.
   const [answer, setAnswer] = useState<{ for: string; usd: number | null; source?: PriceSource; error?: string } | null>(null);
   const [open, setOpen] = useState(false);
@@ -84,7 +96,7 @@ function PricedGenerateButton({ model, body, pending, label = "Generate", onConf
     <>
       <div className="flex items-center gap-3">
         <Button onClick={openConfirm} disabled={blocked} className="flex-1">
-          {pending ? "Submitting…" : label}
+          {pending ? "Submitting…" : labelOf(edit)}
         </Button>
         <span className="min-w-24 text-right text-sm tabular-nums text-muted-foreground">{cost}</span>
       </div>
@@ -93,7 +105,7 @@ function PricedGenerateButton({ model, body, pending, label = "Generate", onConf
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Make this video?</DialogTitle>
+            <DialogTitle>{edit ? "Edit this video?" : "Generate this video?"}</DialogTitle>
             <DialogDescription>Estimated cost: {summary}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -101,7 +113,7 @@ function PricedGenerateButton({ model, body, pending, label = "Generate", onConf
               Cancel
             </Button>
             <Button onClick={confirm} disabled={blocked}>
-              Generate
+              {labelOf(edit)}
             </Button>
           </DialogFooter>
         </DialogContent>
