@@ -8,7 +8,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 |---|---|---|
 | Started Higgsfield signup | | 0 |
 | API key created | | |
-| First video via API script (step 3) | | |
+| First video via API script (step 3) | 20:46 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
 | First video via API in the app (step 4) | | |
 | MCP connected in Claude Code | | |
 | First video via MCP (step 8) | | |
@@ -18,15 +18,14 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 
 | Take | Route | Model | Settings | Seconds to complete | Cost ($ or credits) |
 |---|---|---|---|---|---|
-| | API | | | | |
-| | MCP | | | | |
+| Step 3 smoke (script) | API | minimax/h3-lite/text-to-video | 4 s, 480P, default 16:9 | 79.4 (queued 0.3 s → in_progress 2.7 s → completed 78.9 s) | $0.10 (estimate endpoint; matches docs $0.025/s × 4) |
 
 ## 2. Free tier
 
 - Did signup ask for a card before the first call?
 - Was the $15 business-email offer shown? Did it accept a gmail address?
 - Could a free Higgsfield account connect the MCP? What happened when it tried to generate?
-- The console showed one "API key" (copied as one value), not a separate ID and secret as the docs describe.
+- The console showed one "API key" (copied as one value), not a separate ID and secret as the docs describe. The single value does contain a colon (`id:secret` format), so `Authorization: Key <value>` worked first time.
 - Error returned on an empty balance (403, 402, or the request waits):
 - What runs out first for a viewer:
 
@@ -34,11 +33,20 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 
 ### Smooth
 
--
+- `POST /estimate/<model-path>` works and returned `{"usd": ...}` = $0.10 for MiniMax H3 Lite 4 s 480P, exactly the page's per-second price.
+- Submit → status → completed in 3 calls; status JSON matched the model page's output schema (`video.url`, `status_url`, `cancel_url`). First call worked with no auth trouble.
+- Completed status includes `expires_at` (7 days after completion), as the requests page says.
 
 ### Broken or missing
 
--
+- **Docs mismatch (pricing):** MiniMax H3 Lite pages say "Public pricing information is not available for this model" at the top, then list prices ($0.025/s 480P, $0.04/s 768P) in section 5.
+- **Docs mismatch (Seedance 2.5 image-to-video):** the JSON schema has `bitrate_mode` but no `output_format`; the parameter table and the "Submit and wait" examples use `output_format` and omit `bitrate_mode`. With `additionalProperties: false`, the documented example would get a 422. We follow the JSON schema.
+- **Docs mismatch (credentials):** quickstart uses two env vars `HF_API_KEY_ID` + `HF_API_KEY_SECRET`; model pages use one `HF_CREDENTIALS` (TS) / `HF_KEY` (cURL); the console copies one value.
+- **Docs mismatch (concurrency):** our notes said "20 requests at a time per key, full queue → 429". Rate-limits page: limits are per account and per model (shown in console); requests over the concurrency limit are accepted as `queued`, and only a full queue returns 429 (`account_queue_full`, nested `detail` object with `retry_after_seconds`).
+- **Docs gap (402):** errors page lists 403 for insufficient balance; 402 is not documented anywhere. App treats both as "not enough balance".
+- **Docs gap:** the requests page's completed-video example omits `expires_at`, but the real response has it, formatted `2026-12-22T15:01:11.257374+00:00` (microseconds, `+00:00`), unlike the image example's `...Z`.
+- **Docs oddity:** the model pages' output schema lists `nsfw` and `canceled` under `PendingRequestStatus`, though both are terminal.
+- **Docs gap:** no balance endpoint is documented, so the app can't show the remaining USD balance.
 
 ## API vs MCP
 
@@ -52,4 +60,8 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 
 ## 8. Surprises
 
+- Build kit: `plan/step-1.md` scaffolds into `_app`, but `create-next-app` refuses it ("name cannot start with an underscore"); used `takes-scaffold`.
+- Build kit: `BUILD.md` step 3 says add `HF_API_KEY_ID` / `HF_API_KEY_SECRET`; `CLAUDE.md` and the plan use one `HF_CREDENTIALS`. We use `HF_CREDENTIALS`.
+- Next.js 16.5.1 scaffolds with `cacheComponents: true`, so every database read must sit inside `<Suspense>`.
+- First API video (step 3): 79 s end to end, almost all of it `in_progress`; queue wait was ~2 s.
 -
