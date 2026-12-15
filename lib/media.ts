@@ -1,0 +1,45 @@
+import type { JsonSchema } from "./json-schema";
+
+// Media rules for *_url / *_urls fields. Safe to import in the browser and on the server.
+
+export type MediaKind = "image" | "video" | "audio";
+
+// The formats the Higgsfield file-uploads docs accept.
+export const UPLOAD_TYPES: Record<MediaKind, readonly string[]> = {
+  image: ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"],
+  video: ["video/mp4"],
+  audio: ["audio/wav", "audio/x-wav"],
+};
+
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB per file
+
+// A local file waiting to be uploaded is stored in the form as "pending-upload:<id>".
+export const PENDING_PREFIX = "pending-upload:";
+export const isPending = (v: unknown): v is string => typeof v === "string" && v.startsWith(PENDING_PREFIX);
+
+/** Guesses image, video or audio from the field name, then its title and description. */
+export function mediaKind(name: string, prop: JsonSchema): MediaKind {
+  if (/video/.test(name)) return "video";
+  if (/audio|voice|sound|music/.test(name)) return "audio";
+  if (/image|frame|photo|picture/.test(name)) return "image";
+  const text = `${prop.title ?? ""} ${prop.description ?? ""} ${prop.items?.description ?? ""}`.toLowerCase();
+  if (/video|clip/.test(text)) return "video";
+  if (/audio|voice|sound/.test(text)) return "audio";
+  return "image";
+}
+
+/** True for a field like video_url / video_urls that can take a finished take. */
+export function isVideoField(name: string, prop: JsonSchema) {
+  return /_urls?$/.test(name) && mediaKind(name, prop) === "video";
+}
+
+/** Swaps every pending upload for `replace(id)`. Works on single values and arrays. */
+export function mapPending(values: Record<string, unknown>, replace: (value: string) => string) {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(values)) {
+    if (isPending(v)) out[k] = replace(v);
+    else if (Array.isArray(v)) out[k] = v.map((x) => (isPending(x) ? replace(x) : x));
+    else out[k] = v;
+  }
+  return out;
+}

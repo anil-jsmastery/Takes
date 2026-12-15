@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { Gallery } from "@/components/gallery";
 import { Studio } from "@/components/studio";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,5 +47,14 @@ async function StudioLoader({ searchParams }: { searchParams: Promise<{ take?: s
     const [row] = await getDb().select().from(generations).where(eq(generations.id, takeId));
     if (row) initialTake = toTakeJson(row);
   }
-  return <Studio models={loadModels()} initialTake={initialTake} />;
+  // Finished takes still on Higgsfield's CDN can feed video inputs (extend, edit, motion).
+  const finished = await getDb()
+    .select({ id: generations.id, url: generations.resultUrl, prompt: generations.prompt })
+    .from(generations)
+    .where(and(eq(generations.status, "completed"), isNotNull(generations.resultUrl), gt(generations.expiresAt, new Date())))
+    .orderBy(desc(generations.createdAt))
+    .limit(24);
+  const finishedTakes = finished.map((t) => ({ id: t.id, url: t.url!, prompt: t.prompt }));
+
+  return <Studio models={loadModels()} initialTake={initialTake} finishedTakes={finishedTakes} />;
 }

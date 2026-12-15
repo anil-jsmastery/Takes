@@ -195,3 +195,30 @@ export async function estimate(modelPath: string, input: Record<string, unknown>
     return null;
   }
 }
+
+export { UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "./media";
+
+/**
+ * Uploads a file and returns its public URL, to pass in an *_url field.
+ * 1. POST /files/generate-upload-url with { content_type }
+ * 2. PUT the bytes to upload_url with EVERY header from upload_headers (e.g. x-amz-tagging).
+ *    No Higgsfield auth header goes to that presigned URL.
+ * We don't use the SDK's uploadImage(), which is reported broken (GitHub issue #11).
+ */
+export async function uploadFile(bytes: ArrayBuffer | Uint8Array, contentType: string): Promise<string> {
+  const res = await hfFetch("files/generate-upload-url", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content_type: contentType }),
+  });
+  if (!res.ok) throw await toError(res);
+  const target = (await res.json()) as { upload_url: string; public_url: string; upload_headers?: Record<string, string> };
+
+  const put = await fetch(target.upload_url, {
+    method: "PUT",
+    headers: { "Content-Type": contentType, ...target.upload_headers },
+    body: bytes instanceof Uint8Array ? new Blob([bytes as Uint8Array<ArrayBuffer>]) : new Blob([bytes]),
+  });
+  if (!put.ok) throw new HiggsfieldError(`Upload failed (${put.status}): ${(await put.text()).slice(0, 200)}`, put.status, "upload_failed");
+  return target.public_url;
+}

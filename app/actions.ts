@@ -2,8 +2,9 @@
 
 import { eq } from "drizzle-orm";
 import { generations, getDb } from "@/db";
-import { HiggsfieldError, cancel, estimate, remove, submit } from "@/lib/higgsfield";
+import { HiggsfieldError, cancel, estimate, remove, submit, uploadFile } from "@/lib/higgsfield";
 import { validate, type FormValues } from "@/lib/json-schema";
+import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/media";
 import { findModel } from "@/lib/models";
 import { dailyLimitUsd, limitMessage, todaySpendUsd } from "@/lib/spend";
 import { isDone } from "@/lib/status";
@@ -145,4 +146,18 @@ export async function deleteTake(id: string): Promise<{ ok: true } | { error: st
   }
   await db.delete(generations).where(eq(generations.id, id));
   return { ok: true };
+}
+
+/** Uploads one media file to Higgsfield and returns its public URL. Runs only after the cost check. */
+export async function uploadMedia(form: FormData): Promise<{ url: string } | { error: string }> {
+  const file = form.get("file");
+  if (!(file instanceof File)) return { error: "No file received." };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: `${file.name} is over 50 MB.` };
+  const allowed = Object.values(UPLOAD_TYPES).flat();
+  if (!allowed.includes(file.type)) return { error: `${file.name}: ${file.type || "unknown type"} isn't accepted. Use JPEG, PNG, WebP, GIF, MP4 or WAV.` };
+  try {
+    return { url: await uploadFile(new Uint8Array(await file.arrayBuffer()), file.type) };
+  } catch (err) {
+    return { error: `Upload of ${file.name} failed: ${(err as Error).message}` };
+  }
 }
