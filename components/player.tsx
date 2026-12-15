@@ -8,6 +8,7 @@ import { useVideoShape } from "@/hooks/use-video-shape";
 import { fitStyle } from "@/lib/aspect";
 import { hasVideo } from "@/lib/edit-source";
 import { formatDuration, formatExpiry, tookText } from "@/lib/format";
+import { plainText } from "@/lib/labels";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
@@ -53,7 +54,7 @@ export function Player({ take, slow, submitting, ratio }: Props) {
       ) : (
         <>
           <StatusBadge status={take.status} />
-          {take.status !== "canceled" && <p className="max-h-full overflow-y-auto text-red-400">{take.error ?? "No video was made."}</p>}
+          {take.status !== "canceled" && <p className="max-h-full overflow-y-auto text-red-400">{take.error ? plainText(take.error) : "No video was made."}</p>}
         </>
       )}
     </div>

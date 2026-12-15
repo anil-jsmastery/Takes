@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { isRatioField } from "@/lib/aspect";
 import { buildBody, isMediaField, requiredFields, validate, type FormValues, type JsonSchema } from "@/lib/json-schema";
+import { fieldLabel, plainText } from "@/lib/labels";
 import type { ModelInfo } from "@/lib/model-types";
 
 type Props = {
@@ -26,10 +27,12 @@ type Props = {
   only?: string[];
   /** The "Advanced: edit JSON" switch (used on /lab). */
   jsonEditor?: boolean;
+  /** Plain labels only, without the models' own field names (used on /). */
+  plain?: boolean;
 };
 
 /** Builds the form from the model's JSON schema. No field is hard-coded. */
-export function ModelForm({ model, values, onChange, disabled, renderMedia, renderHint, only, jsonEditor = true }: Props) {
+export function ModelForm({ model, values, onChange, disabled, renderMedia, renderHint, only, jsonEditor = true, plain = false }: Props) {
   const [advanced, setAdvanced] = useState(false);
   const { always, either } = requiredFields(model.schema, values);
   const fields = Object.entries(model.schema.properties ?? {}).filter(([name, prop]) => prop.const === undefined && (!only || only.includes(name)));
@@ -50,7 +53,8 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, rend
           <Field
             key={`${model.slug}-${name}`}
             name={name}
-            prop={prop}
+            label={plain ? fieldLabel(name, model.schema) : undefined}
+            prop={plain && prop.description ? { ...prop, description: plainText(prop.description, model.schema) } : prop}
             choices={model.choices?.[name]}
             mark={always.has(name) ? "required" : either.has(name) ? "one-of" : null}
             value={values[name]}
@@ -62,7 +66,7 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, rend
         ))
       )}
 
-      {!advanced && fields.some(([name]) => either.has(name)) && (
+      {!advanced && !plain && fields.some(([name]) => either.has(name)) && (
         <p className="text-xs text-muted-foreground">† Fill at least one of: {fields.map(([name]) => name).filter((name) => either.has(name)).join(", ")}</p>
       )}
 
@@ -79,6 +83,8 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, rend
 type FieldProps = {
   id?: string;
   name: string;
+  /** Shown instead of the title and the raw name. */
+  label?: string;
   prop: JsonSchema;
   /** Names for the values of an ID field, e.g. the styles of a restyle model. */
   choices?: { value: string; label: string }[];
@@ -93,15 +99,15 @@ type FieldProps = {
 /** Short lists are chips: everything is visible, and nothing opens over the next field. */
 const isShortList = (options: { label: string }[]) => options.length <= 6 && options.every((o) => o.label.length <= 12);
 
-function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChange, disabled, renderMedia, hint }: FieldProps) {
+function Field({ name, label: plainLabel, id = `field-${name}`, prop, choices, mark, value, onChange, disabled, renderMedia, hint }: FieldProps) {
   const type = Array.isArray(prop.type) ? prop.type[0] : prop.type;
   const labelId = `${id}-label`;
   const label = (
     <Label id={labelId} htmlFor={id} className="flex items-baseline gap-1">
-      {prop.title ?? name}
+      {plainLabel ?? prop.title ?? name}
       {mark === "required" && <span className="text-red-400">*</span>}
-      {mark === "one-of" && <span className="text-amber-400">†</span>}
-      <span className="font-mono text-xs font-normal text-muted-foreground">{name}</span>
+      {mark === "one-of" && !plainLabel && <span className="text-amber-400">†</span>}
+      {!plainLabel && <span className="font-mono text-xs font-normal text-muted-foreground">{name}</span>}
     </Label>
   );
   const help = prop.description && <p className="text-xs text-muted-foreground">{prop.description}</p>;
@@ -159,7 +165,7 @@ function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChang
         onChange={onChange}
         disabled={disabled}
         renderField={(itemId, itemName, itemProp, v, set) => (
-          <Field key={itemId} id={itemId} name={itemName} prop={itemProp} mark={null} value={v} onChange={set} disabled={disabled} />
+          <Field key={itemId} id={itemId} name={itemName} label={plainLabel && fieldLabel(itemName, prop.items)} prop={itemProp} mark={null} value={v} onChange={set} disabled={disabled} />
         )}
       />
     );

@@ -10,6 +10,9 @@ export const EDIT_GROUPS = [
 ];
 export const isEditKind = (kind: string) => EDIT_GROUPS.some((group) => group.kinds.includes(kind));
 
+/** Kinds that use your files as a guide, e.g. reference-to-video and image-reference. */
+export const isReferenceKind = (kind: string) => kind.includes("reference");
+
 /** The model that is selected when the page opens: the cheapest one to test with. */
 export const DEFAULT_MODEL = "minimax-h3-lite-t2v";
 

@@ -4,6 +4,7 @@ import { initialValues, isMediaField, validate, type FormValues, type JsonSchema
 import { isEditKind } from "./kinds";
 import { isVideoField, mediaKind } from "./media";
 import type { ModelInfo, PricedModel } from "./model-types";
+import { needsFile } from "./needs";
 
 /** Stands in for the image field of a model that has none, so the drop zone can always be shown. */
 const NO_FIELD: { name: string; prop: JsonSchema } = { name: "start_image_url", prop: { type: "string" } };
@@ -38,6 +39,12 @@ export function imageVersionOf(model: PricedModel, models: PricedModel[]) {
   return models.find((m) => m.path === path && !m.blocked);
 }
 
+/** The same model's text-to-video version, for when there is no file: …/reference-to-video → …/text-to-video. */
+export function textVersionOf(model: PricedModel, models: PricedModel[]) {
+  const path = model.path.replace(/(image|reference)-to-video/, "text-to-video");
+  return path === model.path ? undefined : models.find((m) => m.path === path && !m.blocked);
+}
+
 /** A model's starting values. From an image, the video follows the image's shape when the model can do that. */
 export function startValues(model: ModelInfo): FormValues {
   const values = initialValues(model.schema, model.cheap);
@@ -70,6 +77,7 @@ export function modelTags(model: ModelInfo): string[] {
     hasPrompt && (editing ? "+ Prompt" : "Prompt"),
     startImageField(model) !== undefined && "+ Image",
     !editing && hasVideo && "+ Video",
+    needsFile(model) && "Needs a file",
     ratios > 0 ? `${ratios} ${ratios === 1 ? "ratio" : "ratios"}` : editing && "Keeps original shape",
   ].filter((tag): tag is string => tag !== false);
 }

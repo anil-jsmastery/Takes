@@ -141,6 +141,10 @@ Never wait for a video inside a server request or server action, because videos 
   - A model with no known price is disabled in the menu, with the reason on hover.
   - The page opens with `DEFAULT_MODEL` (`lib/kinds.ts`), MiniMax H3 Lite text-to-video.
   - The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
+  - Generate and "Edit video" are never greyed out, except while a submit is in progress. What is missing is worked out on click (`checkBeforeConfirm`): an image-to-video model with only a prompt switches to its text-to-video version, and a text-to-video model with an image switches to its image-to-video version; anything else shows one message under the button, sometimes with a button that fixes it. `lib/needs.ts` reads what is missing from the schema's own rules.
+  - Only one message shows near the button at a time.
+  - Never show raw field names on `/`: `lib/labels.ts` has the plain labels, for the form, its hints and errors. `/lab` shows the raw names.
+  - Reference models start with a one-line description, then their files, then the prompt. "Needs a file" in the menu follows the schema.
   - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown, and its extra video fields are left out, because the server takes one input video.
   - Other models with a video field get a "Use the video on top" switch (`components/video-on-top.tsx`).
   - Never switch the model automatically when a video finishes. Only the menu, "Edit this video", "← Back to create", the chip's ×, "Start new" and the start image change it.
@@ -155,7 +159,7 @@ Never wait for a video inside a server request or server action, because videos 
 - `createTake` in `app/actions.ts` is the only way to submit. After the sign-in check, it checks on the server, from any page:
   - The input matches the model's schema, and has no fields that the schema doesn't list.
   - A video input is one of our own finished takes. It becomes the edit's parent, and its length decides the price.
-- **Price:** shown before Generate and again in the confirm dialog. It is the free estimate (a dollar amount, or the rates in its text), or the `pricing` in the model file. `lib/price-text.ts` reads the text, for the estimate and for the docs page; a text it can't read for certain gives no price. `lib/price-math.ts` does the sum. When certain settings have no known price (such as Kling O3 in 4k), show "Price unknown" and still allow it; `estimatedUsd` is then null.
+- **Price:** shown before Generate and again in the confirm dialog. Until it is known, the form says "Price shown before you confirm", and the dialog's own button waits for it. It is the free estimate (a dollar amount, or the rates in its text), or the `pricing` in the model file. `lib/price-text.ts` reads the text, for the estimate and for the docs page; a text it can't read for certain gives no price. `lib/price-math.ts` does the sum. When certain settings have no known price (such as Kling O3 in 4k), show "Price unknown" and still allow it; `estimatedUsd` is then null.
 - Every refusal says why, in words a visitor understands.
 - **Images:** every image field takes a file by drag and drop, click or paste (`components/drop-zone.tsx`). Only JPEG, PNG and WebP.
   - The browser shrinks an image whose longest side is over 1280 px to 1280 px, as a JPEG at 80% quality (`lib/shrink-image.ts`). Smaller images stay as they are.

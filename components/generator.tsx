@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { createTake } from "@/app/actions";
 import { EditChip } from "@/components/edit-chip";
 import { EditStart } from "@/components/edit-start";
-import { GenerateButton } from "@/components/generate-button";
+import { GenerateButton, type Problem } from "@/components/generate-button";
 import { MediaPicker } from "@/components/media-picker";
 import { ModelForm } from "@/components/model-form";
 import { ModelPicker, type ModelFilter, type ModelGroup } from "@/components/model-picker";
@@ -21,12 +21,14 @@ import { useTakePoll } from "@/hooks/use-take-poll";
 import { ratioNumber, ratiosOf } from "@/lib/aspect";
 import { hasVideo, ratioIn } from "@/lib/edit-source";
 import { generatorFields } from "@/lib/form-fields";
-import { buildBody, type FormValues } from "@/lib/json-schema";
-import { DEFAULT_EDIT_MODEL, DEFAULT_MODEL, EDIT_GROUPS, kindText } from "@/lib/kinds";
+import { buildBody, isMediaField, type FormValues } from "@/lib/json-schema";
+import { DEFAULT_EDIT_MODEL, DEFAULT_MODEL, EDIT_GROUPS, isReferenceKind, kindText } from "@/lib/kinds";
+import { plainText } from "@/lib/labels";
 import { isVideoField, mapPending, videoFieldOf } from "@/lib/media";
 import type { PricedModel } from "@/lib/model-types";
+import { missingFiles, missingText, referenceHint } from "@/lib/needs";
 import { billsInputVideo } from "@/lib/price-math";
-import { carrySettings, imageRoom, imageVersionOf, startImageField, startValues, takesMany } from "@/lib/start-image";
+import { carrySettings, imageRoom, imageVersionOf, startImageField, startValues, takesMany, textVersionOf } from "@/lib/start-image";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
@@ -90,7 +92,8 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   if (startField) filled[startField] = takesMany(startField, model.schema.properties![startField]) ? startImages : startImages[0];
   // The video on top and the start image are kept elsewhere, not in the model's settings.
   const ownSettings = (v: FormValues) => Object.fromEntries(Object.entries(v).filter(([name]) => !videoFields.includes(name) && name !== startField));
-  const body = buildBody(model.schema, filled);
+  const body = buildBody(model.schema, { ...filled, prompt: prompt.trim() ? prompt : undefined });
+  const checkBody = mapPending(body, () => ESTIMATE_PLACEHOLDER); // for the checks and the price, before anything is uploaded
 
   const changeSettings = (change: FormValues) =>
     setSettings((prev) => ({ ...prev, [model.slug]: { ...(prev[model.slug] ?? startValues(model)), ...change } }));
@@ -148,6 +151,49 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     }
   }
 
+  /**
+   * Runs when Generate is clicked. Returns what is still missing, or null when the confirm dialog can open.
+   * It may switch to the same model's image or text version first; the dialog then shows that one.
+   */
+  function checkBeforeConfirm(): Problem | null {
+    const hasFile = Object.keys(checkBody).some(isMediaField);
+    const hasList = Object.values(checkBody).some(Array.isArray); // such as the shots of a multi-shot video
+    if (editing) {
+      const running = take && !isDone(take.status);
+      if (running) return { text: "You can edit this video when it's finished." };
+      if (!source) return { text: "There is no finished video on top to edit. Pick another version, or go back to create." };
+    } else if (startImages.length && !startField) {
+      const imageVersion = imageVersionOf(model!, models);
+      if (!imageVersion) {
+        return {
+          text: "This model can't start from an image. Remove the image, or pick an image model.",
+          action: { label: "Pick an image model", run: pickImageModel },
+        };
+      }
+      const missing = missingText(imageVersion, { ...checkBody, [startImageField(imageVersion)!]: ESTIMATE_PLACEHOLDER }, false);
+      if (missing) return { text: missing };
+      setTextSlug(model!.slug);
+      switchTo(imageVersion, model!, "Switched to");
+      return null;
+    } else if (!prompt.trim() && !hasFile && !hasList) {
+      return { text: "Write a prompt or add an image first." };
+    }
+
+    const text = missingText(model!, checkBody, editing);
+    const textVersion = !editing && missingFiles(model!, checkBody).length ? textVersionOf(model!, models) : undefined;
+    if (!text || !textVersion) return text ? { text } : null;
+    const switchToText = (note: string) => {
+      setTextSlug(null);
+      switchTo(textVersion, model!, note);
+    };
+    // Only a prompt on an image-to-video model: its text-to-video version does the same without an image.
+    if (model!.kind === "image-to-video" && !hasFile && !missingText(textVersion, { prompt }, false)) {
+      switchToText("No image added, so switched to");
+      return null;
+    }
+    return { text, action: { label: `Switch to ${textVersion.label} text to video`, run: () => switchToText("Switched to") } };
+  }
+
   /** Edit mode is on while an edit model is selected. Going back selects the Create model from before. */
   function startEditing() {
     const usable = editModels.filter((m) => !m.blocked);
@@ -160,6 +206,8 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     setMenuFilter(filter);
     setMenuOpen(true);
   }
+
+  const pickImageModel = () => openMenu({ label: "Image to video", keep: (m) => m.kind === "image-to-video" });
 
   function startNew() {
     setSaved([]);
@@ -180,7 +228,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
       changeSettings(ownSettings(finalBody));
       if (startField && finalBody[startField]) setStartImages([finalBody[startField]].flat() as string[]);
       const result = await createTake(model!.slug, finalBody, idempotencyKey);
-      if ("error" in result) return void toast.error(result.error);
+      if ("error" in result) return void toast.error(plainText(result.error, model!.schema));
       if (editing) setSentEditId(result.take.id);
       show(result.take.id, result.take.parentId ? [...versions, result.take] : [result.take]);
     });
@@ -188,16 +236,22 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
 
   // Needed media (such as a first frame) sits next to the prompt; everything else is under "More settings".
   const { main: mainFields, more: moreFields } = generatorFields(model, filled, startField);
+  // A reference model's files come before the prompt, and one it always needs (a video) comes before the optional images.
+  const reference = isReferenceKind(model.kind);
+  const uploads = reference ? mainFields.filter(isMediaField) : [];
+  const settingFields = mainFields.filter((name) => !uploads.includes(name));
+  const startIsNeeded = !uploads.some((name) => model.schema.required?.includes(name));
 
-  const fields = (only: string[]) => (
+  const fields = (part: string, only: string[]) => (
     <ModelForm
-      key={model.slug}
+      key={`${model.slug} ${part}`}
       model={model}
       values={filled}
       onChange={(next) => changeSettings(ownSettings(next))}
       disabled={pending}
       only={only}
       jsonEditor={false}
+      plain
       renderHint={(name) =>
         name === "aspect_ratio" && (
           <RatioHint
@@ -240,14 +294,10 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     />
   );
 
-  const unusedImage = !editing && startImages.length > 0 && !startField;
-  const blockedReason = unusedImage
-    ? "This model can't start from an image. Pick an image model, or remove the image."
-    : !editing || source
-      ? undefined
-      : take && !isDone(take.status)
-        ? "You can edit this video when it's finished."
-        : "There is no finished video on top to edit. Pick another version, or go back to create.";
+  // The one line under the button, when nothing is missing.
+  const billsVideo = model.pricing && billsInputVideo(model.pricing, body);
+  const editNote = billsVideo ? "Edits are billed for the input video plus the new video (e.g. a 4 s edit ≈ 8 s of video)." : "This model bills for the new video only.";
+  const note = editing ? model.pricing && editNote : !source && "After your video is ready, you can edit it with words.";
 
   const groups: ModelGroup[] = editing
     ? EDIT_GROUPS.map((g) => ({ ...g, items: editModels.filter((m) => g.kinds.includes(m.kind)) })).filter((g) => g.items.length)
@@ -298,6 +348,8 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         disabled={pending}
       />
       {editing && source && <EditChip source={source} versions={versions} onStop={backToCreate} disabled={pending} />}
+      {reference && <p className="text-sm text-muted-foreground">{referenceHint(model)}</p>}
+      {uploads.length > 0 && !startIsNeeded && fields("uploads", uploads)}
       {!editing && (
         <StartImage
           model={model}
@@ -306,10 +358,11 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
           addFile={addFile}
           pendingFiles={files}
           note={switchNote}
-          onPickImageModel={() => openMenu({ label: "Image to video", keep: (m) => m.kind === "image-to-video" })}
+          onPickImageModel={pickImageModel}
           disabled={pending}
         />
       )}
+      {uploads.length > 0 && startIsNeeded && fields("uploads", uploads)}
       <div className="flex flex-col gap-2">
         <Label htmlFor="prompt">Prompt</Label>
         <Textarea
@@ -322,29 +375,23 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
           disabled={pending}
         />
       </div>
-      {mainFields.length > 0 && fields(mainFields)}
+      {settingFields.length > 0 && fields("settings", settingFields)}
       {moreFields.length > 0 && (
         <details className="rounded-md border px-3 py-2">
           <summary className="cursor-pointer text-sm text-muted-foreground">More settings</summary>
-          <div className="pt-4 pb-2">{fields(moreFields)}</div>
+          <div className="pt-4 pb-2">{fields("more", moreFields)}</div>
         </details>
       )}
       <GenerateButton
         model={model}
-        body={mapPending(body, () => ESTIMATE_PLACEHOLDER)}
+        body={checkBody}
         pending={pending}
         edit={editing}
-        blockedReason={blockedReason}
+        check={checkBeforeConfirm}
+        wordError={(error) => plainText(error, model.schema)}
+        note={note}
         onConfirm={submit}
       />
-      {editing && model.pricing && (
-        <p className="text-xs text-muted-foreground">
-          {billsInputVideo(model.pricing, body)
-            ? "Edits are billed for the input video plus the new video (e.g. a 4 s edit ≈ 8 s of video)."
-            : "This model bills for the new video only."}
-        </p>
-      )}
-      {!editing && !source && <p className="text-xs text-muted-foreground">After your video is ready, you can edit it with words.</p>}
     </div>
   );
 }

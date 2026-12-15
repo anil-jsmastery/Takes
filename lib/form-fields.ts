@@ -1,5 +1,5 @@
 import { isMediaField, requiredFields, type FormValues } from "./json-schema";
-import { isEditKind } from "./kinds";
+import { isEditKind, isReferenceKind } from "./kinds";
 import { isVideoField } from "./media";
 import type { ModelInfo } from "./model-types";
 
@@ -23,8 +23,9 @@ export function generatorFields(model: ModelInfo, values: FormValues, startField
   const { always, either } = requiredFields(model.schema, values);
   const isMain = (name: string) => {
     if (FIRST_SETTINGS.includes(name)) return true;
+    // A reference model is about its files, so they are all in view.
     // "Either a first or a last frame": the start image covers it, so the last frame is an extra.
-    if (isMediaField(name)) return always.has(name) || (either.has(name) && !startField);
+    if (isMediaField(name)) return always.has(name) || isReferenceKind(model.kind) || (either.has(name) && !startField);
     return always.has(name) && props[name].default === undefined && model.cheap[name] === undefined;
   };
   const main = names.filter(isMain);

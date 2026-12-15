@@ -16,6 +16,7 @@ import { onFill } from "@/lib/form-bridge";
 import { buildBody, initialValues, type FormValues } from "@/lib/json-schema";
 import { DEFAULT_MODEL } from "@/lib/kinds";
 import { isVideoField, mapPending } from "@/lib/media";
+import { problemsOf } from "@/lib/needs";
 import { isDone } from "@/lib/status";
 import type { ModelInfo } from "@/lib/model-types";
 import type { TakeJson } from "@/lib/take-json";
@@ -156,7 +157,16 @@ export function Studio({ models, initialTake, finishedTakes }: Props) {
         )}
       />
 
-      <GenerateButton model={model} body={estimateBody} pending={pending} onConfirm={generate} />
+      <GenerateButton
+        model={model}
+        body={estimateBody}
+        pending={pending}
+        check={() => {
+          const problems = problemsOf(model, estimateBody); // with the raw field names, on purpose
+          return problems.length ? { text: problems.join(". ") } : null;
+        }}
+        onConfirm={generate}
+      />
 
       {take && <CurrentTake take={take} slow={slow} />}
     </div>

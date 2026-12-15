@@ -3,7 +3,10 @@
 import { MediaPicker, type PendingFile } from "@/components/media-picker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { isReferenceKind } from "@/lib/kinds";
+import { fieldLabel } from "@/lib/labels";
 import type { PricedModel } from "@/lib/model-types";
+import { needsFile } from "@/lib/needs";
 import { startImageField, startImageInput } from "@/lib/start-image";
 
 type Props = {
@@ -25,7 +28,8 @@ export function StartImage({ model, images, onChange, addFile, pendingFiles, not
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={`field-${name}`} className="gap-1">
-        Start from an image {required ? <span className="text-red-400">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
+        {isReferenceKind(model.kind) && startImageField(model) ? fieldLabel(name, model.schema) : "Start from an image"}{" "}
+        {required ? <span className="text-red-400">*</span> : (!needsFile(model) || !startImageField(model)) && <span className="font-normal text-muted-foreground">(optional)</span>}
       </Label>
       <MediaPicker
         name={name}
