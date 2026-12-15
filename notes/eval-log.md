@@ -63,10 +63,35 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs gap (DELETE):** the docs say `DELETE /requests/{id}` returns 200 `{"status":"deleted"}` even when already deleted, but don't cover unknown IDs. A made-up ID returns `404 {"detail":"Not found"}`. The app treats 404 as "already gone". (The documented 409 for running requests wasn't tested, because it would need a paid running job.)
 - **API/MCP mismatch (models):** `minimax/h3-lite/*` works on the API but is missing from the MCP's video list (72 entries, 15 Dec 2026). The MCP has `minimax_h3` (2K only), `minimax_h3_max` (5 s minimum) and `minimax_hailuo`. Model IDs also differ in style: `minimax/h3-lite/text-to-video` on the API, `minimax_h3_max` on the MCP.
 - **MCP note:** `models_explore` list for video returns about 108,000 characters, too big for one Claude Code tool result; `search` is the practical way to find a model.
+- **MCP bug (cost estimate):** `estimate_video_cost` returns a bare 500 for `minimax_hailuo` at resolution `512` with the default variant (the docs text says 2.3 doesn't support 512), where a validation message is expected; `sam_3_video` without media also gives a 500. It also quotes out-of-range input: Wan 3.0 at 1 s got a price, though its minimum is 2 s.
+- **MCP gap (costs):** `models_explore` has no prices, so each model needs its own `estimate_video_cost` call, and many source-video tools can't be quoted without uploading a clip. Full list in `notes/higgsfield-mcp-models.md`.
 - **MCP gap (expiry):** the finished job from `jobs_wait` has no expiry date, while the API returns `expires_at`. The MCP take's `expires_at` is empty in our database.
 - **Docs gap (default framing):** the image-to-video page says output framing adapts to the keyframe, but `aspect_ratio` defaults to `16:9`. It doesn't say which wins when a portrait image is sent without `aspect_ratio`. We sent `auto`.
 - **Docs gap (audio and length):** the H3 Lite pages never mention audio, and there is no audio parameter, but the image-to-video MP4 has an AAC audio track. The 4 s request returned 4.46 s of video.
 - **Docs gap:** no balance endpoint is documented, so the app can't show the remaining USD balance.
+- **Docs mismatch (estimate):** the billing page shows `{"usd": "0.094"}`, but most models return `{"type":"description","pricing_description":"..."}` with no `usd` (for example Seedance 2.5, Kling 3.0, Happy Wan). Only models without a written price description return a dollar amount. The app shows "Cost unknown" for the others.
+- **Docs mismatch (403):** the errors page lists 403 only for insufficient balance, but the estimate endpoint returned `403 {"detail":"model_unavailable"}` for `sand/magi-2/text-to-video` ("contact sales"). The app would show "Not enough balance".
+- **Docs mismatch (model catalog):** the docs list 67 video entries; the console catalog has 97. MiniMax H3 (`minimax/h3/*`) is the reverse: in the docs, missing from the console catalog. Full list in `notes/api-vs-mcp/api-models.md`.
+- **Docs mismatch (retention):** the FAQ says at least 7 days from creation; the billing page says 7 days after the request finishes.
+- **Correction (uploads):** upload retention is documented after all, on `enterprise/data-retention.md`: uploads are deleted within seven days. It just isn't on the file-uploads page.
+- **MCP mismatch (Genjutsu Lite object swap):** the description says 720p or 1080p, but the options also list 4k.
+- **MCP bug (motion control quote):** `kling3_0_motion_control` with a source clip gives a 422 for a missing `duration`, which `models_explore` doesn't list as a setting.
+
+### Estimate endpoint, every model file
+
+15 Dec 2026, 23:24 (+0545). One free `POST /estimate/<model-path>` per file in `models/`, with its `cheap` values, a short prompt and, for image-to-video, a placeholder image URL. Nothing was generated.
+
+| Model | Settings | What came back | Could `estimate()` in `lib/higgsfield-core.ts` read a dollar amount? |
+|---|---|---|---|
+| `minimax/h3-lite/text-to-video` | 4 s, 480P | Number: `"usd":"0.100"` | Yes, $0.10 |
+| `minimax/h3-lite/image-to-video` | 4 s, 480P | Number: `"usd":"0.100"` | Yes, $0.10 |
+| `bytedance/seedance-2.5/text-to-video` | 4 s, 480p, audio off | Sentence: "Standard self-serve rates in USD per video second: 480p: $0.1177; 720p: $0.2647; 1080p: $0.6518, 4K: $1.1052. Total price = selected rate × output duration in seconds." | No, returns `null` |
+| `bytedance/seedance-2.5/image-to-video` | 4 s, 480p, audio off | Sentence: same text as text-to-video | No, returns `null` |
+
+**Count: 2 of 4 return a number, 2 of 4 return a sentence.** All four replied HTTP 200.
+
+- `estimate()` reads only the `usd` field. The sentence does contain the rates: 4 s at 480p works out to 4 × $0.1177 = $0.4708, but a person or extra code has to do that sum.
+- The number reply has fields the billing page doesn't show: `{"type":"estimate","credits":"1.600","usd":"0.100","discount":null}`.
 
 ## API vs MCP
 

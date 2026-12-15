@@ -143,6 +143,7 @@ Never wait for a video inside a server request or server action, because videos 
   - The cost is a known number: the free estimate (a dollar amount, or per-second rates parsed from its sentence), or the `pricing` in the model file. Otherwise refuse.
   - A video input is one of our own finished takes, because we can't price a video of unknown length.
 - Every refusal says which limit was hit, in words a visitor understands.
+- **Canceling** a queued take is only for its owner (same `userId`) or an admin. Takes with no `userId`: admins only. `cancelTake` checks this on the server.
 - **Deleting** takes works only under `npm run dev`, so visitors can't delete anything.
 - Keep files small and code beginner-readable.
 - Use Server Components and server actions, plus one route handler for polling.

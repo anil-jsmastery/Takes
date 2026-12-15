@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { generations, getDb } from "@/db";
-import { SIGN_IN_FIRST, signedInUserId } from "@/lib/auth";
+import { SIGN_IN_FIRST, isAdmin, signedInUserId } from "@/lib/auth";
 import { HiggsfieldError, cancel, remove, submit, uploadFile } from "@/lib/higgsfield";
 import type { FormValues } from "@/lib/json-schema";
 import { spendLimit, switchedOff, visitorHash, visitorLimit } from "@/lib/limits";
@@ -123,9 +123,15 @@ function firstImageUrl(properties: Record<string, unknown>, input: FormValues): 
   return null;
 }
 
-/** Cancels a queued take. Higgsfield refuses (400) once it has started. */
+/**
+ * Cancels a queued take. Only its owner or an admin can; takes without a userId are admin-only.
+ * Higgsfield refuses (400) once it has started.
+ */
 export async function cancelTake(id: string): Promise<{ ok: true } | { error: string }> {
   const [row] = await getDb().select().from(generations).where(eq(generations.id, id));
+  const userId = await signedInUserId();
+  const isOwner = userId !== null && row?.userId === userId; // null never matches null
+  if (!isOwner && !(await isAdmin(userId))) return { error: "Not your take" };
   if (!row?.requestId) return { error: "This take has no Higgsfield request to cancel." };
   try {
     await cancel(row.requestId);
