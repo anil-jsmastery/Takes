@@ -1,0 +1,126 @@
+# Takes
+
+Takes (working name) is a small app for testing Higgsfield video generation. It does **video generation only**, but it works with **any** Higgsfield video model and any kind of video: text-to-video, image-to-video, reference, edit, extend, motion transfer and so on.
+
+- **Models:** each model is one file in `models/<slug>.json`, built from its docs page. The form is generated from the model's JSON schema, so never hard-code a model's fields in UI code.
+- **Adding a model:** Anil runs `/add-model <docs file>`.
+
+Where each part runs:
+
+- **In the app:** generate videos with the **Higgsfield API** (server key, pay-as-you-go balance).
+- **In Claude Code:** generate the same video with the **Higgsfield MCP server** (browser sign-in, plan credits).
+- **Everywhere:** every generation is saved as a row in **Neon Postgres** (free tier), and the app's gallery shows all of them.
+
+It is also a hands-on test for a sponsor evaluation, so we record how long things take and what breaks.
+
+## Build steps
+
+Anil runs the build one step at a time with `/step N`. Each step's plan is in `plan/step-N.md`.
+
+- Do **only** that step. Don't start the next one.
+- When the step is done, run `npm run lint`, `npx tsc --noEmit` and `npm run build`, and fix what fails.
+- Then stop and report:
+  1. what you built
+  2. which files changed
+  3. what Anil must do by hand
+  4. how Anil checks it in the browser
+- Don't commit unless Anil asks.
+
+## Stack (locked)
+
+- **Next.js 16.5.1** (App Router, TypeScript, Tailwind CSS 4, ESLint). No `src/` folder; import alias `@/*`.
+- **shadcn/ui** via `npx shadcn@4.24.1`.
+- **Drizzle ORM 0.45.4** and **drizzle-kit 0.31.11**, with **@neondatabase/serverless 1.2.2**.
+- **zod 4.6.7** and **tsx 4.23.16**.
+- Higgsfield: plain `fetch`. Don't use `@higgsfield/client`; the reasons are below.
+- **Node 22.9 or newer**, which scripts need for `--env-file-if-exists`.
+
+Further rules:
+
+- **Use npm only.** Never pnpm, yarn or bun. Never create another lockfile.
+- After every install, pin exact versions in `package.json`: no `^` or `~`.
+
+## Secrets and env
+
+- `.env.local` holds:
+  - `DATABASE_URL`
+  - `HF_CREDENTIALS`: the key from the console's "Copy API key" (format `id:secret`)
+  - `TAKES_DAILY_LIMIT_USD`
+- You can't read or edit `.env.local`. When a step needs a new value, tell Anil the exact line to add.
+- Keep `.env.example` up to date with names only, no values. `.gitignore` must ignore `.env*` but keep `!.env.example`.
+- The Higgsfield key is **server-only**:
+  - Keep the API calls in `lib/higgsfield-core.ts`. It is plain TypeScript, so scripts can use it.
+  - Re-export them from `lib/higgsfield.ts`, which starts with `import "server-only"`.
+  - App code imports `lib/higgsfield.ts`. Scripts import the core file, because `server-only` throws outside Next.js.
+  - Never use a `NEXT_PUBLIC_` name for the key.
+  - Never log or return it.
+- Scripts load env this way, which also works where no `.env.local` exists:
+
+  ```
+  node --env-file-if-exists=.env.local --import tsx scripts/<name>.ts
+  ```
+
+## Higgsfield API: source of truth
+
+Read the official Markdown docs before writing any Higgsfield code:
+
+- Index: https://docs.higgsfield.ai/docs/llms.txt. Use the `/docs/` one, not the old root `/llms.txt`.
+- Quickstart: https://docs.higgsfield.ai/docs/quickstart.md
+- Auth: https://docs.higgsfield.ai/docs/authentication.md
+- Requests and lifecycle: https://docs.higgsfield.ai/docs/concepts/requests.md
+- Polling: https://docs.higgsfield.ai/docs/concepts/polling.md
+- Billing and the cost estimate: https://docs.higgsfield.ai/docs/concepts/billing-and-retention.md
+- Errors: https://docs.higgsfield.ai/docs/concepts/errors.md
+- File uploads: https://docs.higgsfield.ai/docs/concepts/file-uploads.md
+- Model pages: Anil saves them in `docs/higgsfield/` with the console's "Copy for agent" button. Each one becomes `models/<slug>.json` (see `plan/step-4.md` and `/add-model`). Read the page for a model before you use it.
+
+What we already know (verify against the docs; if the docs differ, follow the docs and note it):
+
+- **Base URL and auth:** base `https://api.higgsfield.ai`. Header `Authorization: Key <KEY_ID>:<KEY_SECRET>`. It is **not** Bearer. Old tutorials that show `Bearer` and `/v1/generations` are outdated; ignore them. The console's "Copy API key" gives one value for `HF_CREDENTIALS`.
+- **Submit:** `POST https://api.higgsfield.ai/<model-path>` with a JSON body of that model's inputs.
+  - Send an `Idempotency-Key` header with a new uuid on every submit.
+  - The reply has `status`, `request_id`, `status_url` and `cancel_url`.
+- **Status:** `GET /requests/{request_id}/status`.
+  - Waiting: `queued`, `in_progress`.
+  - Final: `completed`, `failed`, `nsfw` (blocked by moderation), `canceled`.
+  - When completed, the reply has `video.url`, `images[].url` or audio, plus `expires_at`.
+- **Cancel:** `POST /requests/{id}/cancel` works only while queued.
+- **Delete:** `DELETE /requests/{id}` removes Higgsfield's copy.
+- **Expiry:** outputs are kept about **7 days** after finishing. Save `expires_at` and show it.
+- **Parameters:** they differ per model. Unknown fields are **rejected with 422**, so send only the fields listed on that model's page.
+- **Billing:** `failed` and `nsfw` jobs are refunded.
+- **Concurrency:** 20 requests at a time per key. A full queue returns `429` with `Retry-After`.
+- **Why plain fetch instead of the SDK:** `@higgsfield/client` 0.2.6 has a README that disagrees with the docs about the return shape, and its `uploadImage()` is reported broken (GitHub issue #11). Plain `fetch` also shows viewers the three calls (submit, poll, fetch result) clearly.
+
+When you find a Higgsfield docs gap, a mismatch or a bug, add one line under "Docs and SDK notes" in `notes/eval-log.md`. Anil needs these for the sponsor report.
+
+## Money rules (every generation costs real money)
+
+- **Never** run a generation without asking Anil first and telling him the estimated cost. That covers a script, a curl call, an MCP tool, or clicking Generate in a browser.
+- While testing, use the cheapest settings:
+  - model: MiniMax H3 Lite (`minimax/h3-lite/text-to-video`), or the model's `cheap` values when another model is being tested
+  - shortest duration, lowest resolution, audio off
+- **Never** auto-retry a paid submit. After a network error or a 5xx, resend once with the **same** `Idempotency-Key`.
+- The app refuses to submit once today's estimated spend reaches `TAKES_DAILY_LIMIT_USD`.
+
+## Long jobs
+
+Never wait for a video inside a server request or server action, because videos take minutes. Use this flow instead:
+
+1. Submit.
+2. Save `request_id` and `status_url` to the database.
+3. Return right away.
+4. The browser polls our own route `/api/generations/[id]`. That route asks Higgsfield for the status and updates the row.
+
+## Database
+
+- Drizzle schema in `db/schema.ts`, client in `db/index.ts`, migrations in `drizzle/`.
+- Migrate with `npm run db:migrate`.
+- The Neon MCP server (`neon`) is available in this Claude Code session. Use it to create the project and to check tables.
+
+## App rules
+
+- **No sign-in.** This app runs locally for one person. Don't deploy it publicly without adding auth, because anyone could spend the balance.
+- Keep files small and code beginner-readable.
+- Use Server Components and server actions, plus one route handler for polling.
+- Show every status clearly: `submitting`, `queued`, `in_progress`, `completed`, `failed`, `nsfw`, `canceled`, `error`.
