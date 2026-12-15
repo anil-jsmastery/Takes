@@ -4,7 +4,7 @@ import { generations, getDb, type Take } from "@/db";
 import { validate, type FormValues } from "./json-schema";
 import { publicMaxSeconds } from "./limits";
 import { isVideoField } from "./media";
-import type { ModelInfo } from "./model-types";
+import type { ModelInfo, PriceSource } from "./model-types";
 import { findModel } from "./models";
 import { priceOf } from "./pricing";
 import { fillPriceFields, overPublicCaps, toPublicModel } from "./public-model";
@@ -13,7 +13,7 @@ import { secondsOf } from "./versions";
 // Finished files run a little longer than asked (4 s came back as 4.46 s), and input seconds can be billed.
 const EXTRA_SOURCE_SECONDS = 0.5;
 
-export type PreparedTake = { model: ModelInfo; input: FormValues; parent: Take | null; usd: number };
+export type PreparedTake = { model: ModelInfo; input: FormValues; parent: Take | null; usd: number; source: PriceSource };
 
 /**
  * Checks a take's input against the public rules and works out its price. Spends nothing.
@@ -35,9 +35,9 @@ export async function prepareTake(modelSlug: string, values: FormValues): Promis
   const source = await findSource(model, input, maxSeconds);
   if ("error" in source) return source;
 
-  const usd = await priceOf(model, input, source.seconds);
-  if (usd === null) return { error: `${model.label} can't be used here, because its price isn't known.` };
-  return { model, input, parent: source.parent, usd };
+  const price = await priceOf(model, input, source.seconds);
+  if (!price) return { error: `${model.label} can't be used here, because its price isn't known.` };
+  return { model, input, parent: source.parent, ...price };
 }
 
 /**

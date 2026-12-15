@@ -35,7 +35,7 @@ Visitors are told apart by a SHA-256 hash of the first address in `x-forwarded-f
 ## Prices
 
 - First choice: Higgsfield's free estimate, when it returns a dollar amount.
-- Second choice: `price` in the model file, copied from the docs page. Every edit model we checked answers the estimate with text only, so edit models need this.
+- Second choice: `pricing` in the model file, copied from the docs page. Every edit model we checked answers the estimate with text only, so edit models need this.
 - An edit can also bill the input video's seconds. We use the original's requested duration plus 0.5 s, because a 4 s request came back as 4.46 s.
 
 ## Database

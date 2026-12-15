@@ -74,5 +74,13 @@
     "duration": 4,
     "resolution": "480p",
     "generate_audio": false
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "480p": 0.1177,
+      "720p": 0.2647,
+      "1080p": 0.6518,
+      "4k": 1.1052
+    }
   }
 }

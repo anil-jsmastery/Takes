@@ -21,7 +21,7 @@ async function main() {
   const creds = process.env.HF_CREDENTIALS ?? "";
   console.log(`Credential format: ${creds.includes(":") ? "id:secret" : "single value (no colon)"}`);
 
-  const usd = await estimate(MODEL, input);
+  const usd = (await estimate(MODEL, input))?.usd ?? null;
   console.log(`Estimate: ${usd === null ? "unknown" : `$${usd}`}`);
   if (usd === null || usd > MAX_USD) {
     console.error(`Stopping: estimate is ${usd === null ? "unknown" : `$${usd}`}, limit is $${MAX_USD}.`);

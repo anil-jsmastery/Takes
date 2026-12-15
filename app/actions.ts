@@ -6,17 +6,18 @@ import { HiggsfieldError, cancel, remove, submit, uploadFile } from "@/lib/higgs
 import type { FormValues } from "@/lib/json-schema";
 import { spendLimit, switchedOff, visitorHash, visitorLimit } from "@/lib/limits";
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/media";
+import type { PriceSource } from "@/lib/model-types";
 import { prepareTake } from "@/lib/prepare-take";
 import { isDone } from "@/lib/status";
 import { toTakeJson, type TakeJson } from "@/lib/take-json";
 
 export type CreateTakeResult = { take: TakeJson } | { error: string };
 
-/** The cost preview next to Generate. usd is null when the take can't be made; error says why. */
-export async function estimateTake(modelSlug: string, values: FormValues): Promise<{ usd: number | null; error?: string }> {
+/** The cost preview next to Generate, and where the price came from. usd is null when the take can't be made; error says why. */
+export async function estimateTake(modelSlug: string, values: FormValues): Promise<{ usd: number | null; source?: PriceSource; error?: string }> {
   try {
     const prepared = await prepareTake(modelSlug, values);
-    return "error" in prepared ? { usd: null, error: prepared.error } : { usd: prepared.usd };
+    return "error" in prepared ? { usd: null, error: prepared.error } : { usd: prepared.usd, source: prepared.source };
   } catch (err) {
     return { usd: null, error: (err as Error).message };
   }

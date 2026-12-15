@@ -5,7 +5,7 @@ import { estimateTake } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { FormValues } from "@/lib/json-schema";
-import type { ModelInfo } from "@/lib/model-types";
+import type { ModelInfo, PriceSource } from "@/lib/model-types";
 
 type Props = {
   model: ModelInfo;
@@ -19,6 +19,7 @@ type Props = {
 /** Generate button with a live cost preview and a confirm dialog before anything is spent. */
 export function GenerateButton({ model, body, pending, label = "Generate", onConfirm }: Props) {
   const [usd, setUsd] = useState<number | null | "loading">("loading");
+  const [source, setSource] = useState<PriceSource | null>(null); // where the price came from
   const [problem, setProblem] = useState<string | null>(null); // why there is no price
   const [open, setOpen] = useState(false);
   const keyRef = useRef<string | null>(null);
@@ -32,6 +33,7 @@ export function GenerateButton({ model, body, pending, label = "Generate", onCon
       const result = await estimateTake(model.slug, JSON.parse(bodyJson) as FormValues);
       if (!current) return;
       setUsd(result.usd);
+      setSource(result.source ?? null);
       setProblem(result.error ?? null);
     }, 500);
     return () => {
@@ -40,7 +42,7 @@ export function GenerateButton({ model, body, pending, label = "Generate", onCon
     };
   }, [model.slug, bodyJson]);
 
-  const cost = usd === "loading" ? "Estimating…" : usd === null ? "No price yet" : `≈ $${usd.toFixed(2)}`;
+  const cost = usd === "loading" ? "Estimating…" : usd === null ? "No price yet" : `≈ $${usd.toFixed(2)} (${source})`;
   const summary = [
     model.label,
     body.duration !== undefined && `${body.duration} s`,

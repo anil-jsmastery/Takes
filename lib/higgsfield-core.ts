@@ -2,6 +2,8 @@
 // App code must import "@/lib/higgsfield" instead (it is marked server-only).
 // Docs: https://docs.higgsfield.ai/docs/llms.txt
 
+import type { Price } from "./model-types";
+
 export const HF_BASE_URL = "https://api.higgsfield.ai";
 
 export type HfStatus = "queued" | "in_progress" | "completed" | "failed" | "nsfw" | "canceled";
@@ -175,10 +177,34 @@ export async function remove(requestId: string): Promise<void> {
 }
 
 /**
- * Cost estimate from POST /estimate/<model-path> (billing docs). The response is { "usd": "0.094" }.
- * Returns null when the estimate isn't available, so callers can show "Cost unknown".
+ * Works out a price from a sentence like "Standard self-serve rates in USD per video second: 480p: $0.1177;
+ * 720p: $0.2647. Total price = selected rate × output duration in seconds."
+ * The whole text must have this form. Other sentences add audio, HDR or input-video charges, so a rate
+ * picked out of them could be too low. Those return null.
  */
-export async function estimate(modelPath: string, input: Record<string, unknown>): Promise<number | null> {
+export function priceFromSentence(text: string, input: Record<string, unknown>): number | null {
+  const match = text
+    .trim()
+    .match(/^(?:Standard self-serve rates|Rates) in USD per video second: ([^=]+)\. Total price = selected rate × output duration in seconds\.?$/i);
+  if (!match) return null;
+
+  const rates = new Map<string, number>();
+  for (const part of match[1].split(/[;,]\s*/)) {
+    const rate = part.match(/^(\d+[pk]): \$(\d+(?:\.\d+)?)$/i); // e.g. "480p: $0.1177"
+    if (!rate) return null;
+    rates.set(rate[1].toLowerCase(), Number(rate[2])); // the sentence says "4K", the model schema "4k"
+  }
+  const usd = (rates.get(String(input.resolution).toLowerCase()) ?? 0) * Number(input.duration);
+  return usd > 0 ? usd : null;
+}
+
+/**
+ * Cost estimate from the free POST /estimate/<model-path>. Higgsfield answers in one of two ways:
+ * - { "usd": "0.100" }: source "api"
+ * - { "pricing_description": "Standard self-serve rates…" }: we do the sum, source "parsed"
+ * Returns null when neither gives a number. lib/pricing.ts then tries the model file.
+ */
+export async function estimate(modelPath: string, input: Record<string, unknown>): Promise<Price | null> {
   try {
     const res = await hfFetch(`estimate/${modelPath}`, {
       method: "POST",
@@ -187,9 +213,13 @@ export async function estimate(modelPath: string, input: Record<string, unknown>
     });
     if (res.status === 401) throw await toError(res); // a wrong key should be loud, not "Cost unknown"
     if (!res.ok) return null;
-    const body = (await res.json()) as { usd?: string | number };
-    const usd = Number(body.usd);
-    return Number.isFinite(usd) ? usd : null;
+    const body = (await res.json()) as { usd?: string | number | null; pricing_description?: string };
+    if (body.usd !== undefined && body.usd !== null) {
+      const usd = Number(body.usd);
+      return Number.isFinite(usd) ? { usd, source: "api" } : null;
+    }
+    const usd = priceFromSentence(body.pricing_description ?? "", input);
+    return usd === null ? null : { usd, source: "parsed" };
   } catch (err) {
     if (err instanceof HiggsfieldError) throw err;
     return null;

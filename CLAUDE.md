@@ -132,7 +132,7 @@ Never wait for a video inside a server request or server action, because videos 
   - The visitor is under `TAKES_IP_DAILY_LIMIT`. Visitors are told apart by a SHA-256 hash of their IP (`x-forwarded-for`). Never store or log the raw IP, and never send the hash to the browser.
   - The site is under `TAKES_DAILY_LIMIT_USD`, with this take's price included.
   - Duration is at most `TAKES_PUBLIC_MAX_SECONDS`, and resolution is the model's cheapest.
-  - The cost is a known number: the free estimate, or the `price` in the model file. Otherwise refuse.
+  - The cost is a known number: the free estimate (a dollar amount, or per-second rates parsed from its sentence), or the `pricing` in the model file. Otherwise refuse.
   - A video input is one of our own finished takes, because we can't price a video of unknown length.
 - Every refusal says which limit was hit, in words a visitor understands.
 - **Deleting** takes works only under `npm run dev`, so visitors can't delete anything.
