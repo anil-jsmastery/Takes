@@ -58,5 +58,8 @@
       "720p": 0.1471,
       "1080p": 0.2936
     }
+  },
+  "inputVideo": {
+    "usesFirstSeconds": 15
   }
 }

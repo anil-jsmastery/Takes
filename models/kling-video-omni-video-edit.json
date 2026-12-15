@@ -64,5 +64,6 @@
     },
     "sourceSeconds": "rounded",
     "maxSourceSeconds": 10
-  }
+  },
+  "inputVideo": {}
 }

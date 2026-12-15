@@ -80,5 +80,9 @@
     },
     "inputSecondsBilled": true,
     "inputAtLeastOutput": true
+  },
+  "inputVideo": {
+    "minSeconds": 3,
+    "usesFirstSeconds": 20
   }
 }

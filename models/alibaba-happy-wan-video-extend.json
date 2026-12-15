@@ -62,5 +62,8 @@
       "1080p": 0.2
     },
     "inputSecondsBilled": true
+  },
+  "inputVideo": {
+    "maxSeconds": 45
   }
 }

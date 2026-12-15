@@ -54,5 +54,6 @@
       "1080p": 0.0779
     },
     "sourceSeconds": "rounded"
-  }
+  },
+  "inputVideo": {}
 }

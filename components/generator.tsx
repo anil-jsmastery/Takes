@@ -9,6 +9,7 @@ import { GenerateButton, type Problem } from "@/components/generate-button";
 import { MediaPicker } from "@/components/media-picker";
 import { ModelForm } from "@/components/model-form";
 import { ModelPicker, type ModelFilter, type ModelGroup } from "@/components/model-picker";
+import { OutputSize } from "@/components/output-size";
 import { Player } from "@/components/player";
 import { RatioHint } from "@/components/ratio-hint";
 import { StartImage } from "@/components/start-image";
@@ -27,10 +28,12 @@ import { plainText } from "@/lib/labels";
 import { isVideoField, mapPending, videoFieldOf } from "@/lib/media";
 import type { PricedModel } from "@/lib/model-types";
 import { missingFiles, missingText, referenceHint } from "@/lib/needs";
+import { sizeField } from "@/lib/output-size";
 import { billsInputVideo } from "@/lib/price-math";
 import { carrySettings, imageRoom, imageVersionOf, startImageField, startValues, takesMany, textVersionOf } from "@/lib/start-image";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
+import { videoFit } from "@/lib/video-fit";
 
 type Props = {
   models: PricedModel[]; // for Create mode, in menu order
@@ -74,6 +77,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
 
   const editing = editModels.includes(model);
   const source = hasVideo(take) ? take : null; // the finished video on top: what an edit applies to
+  const fitOf = (m: PricedModel) => (source && editModels.includes(m) ? videoFit(m, source) : null);
   const videoField = editing ? videoFieldOf(model.schema) : undefined;
   const prompt = editing ? editPrompt : createPrompt;
   const setPrompt = editing ? setEditPrompt : setCreatePrompt;
@@ -162,6 +166,14 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
       const running = take && !isDone(take.status);
       if (running) return { text: "You can edit this video when it's finished." };
       if (!source) return { text: "There is no finished video on top to edit. Pick another version, or go back to create." };
+      const fit = fitOf(model!);
+      const other = fit?.state === "no" ? editModelFor(source) : undefined;
+      if (fit?.state === "no") {
+        return {
+          text: `${model!.label} can't edit this video. ${fit.text}.`,
+          action: other && { label: `Switch to ${other.label}`, run: () => chooseModel(other.slug) },
+        };
+      }
     } else if (startImages.length && !startField) {
       const imageVersion = imageVersionOf(model!, models);
       if (!imageVersion) {
@@ -194,13 +206,35 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     return { text, action: { label: `Switch to ${textVersion.label} text to video`, run: () => switchToText("Switched to") } };
   }
 
+  /** The edit model to start with: Happy Wan, or the first in the menu that can use this video. */
+  function editModelFor(video: TakeJson) {
+    const usable = editModels.filter((m) => !m.blocked && videoFit(m, video).state !== "no");
+    return usable.find((m) => m.slug === DEFAULT_EDIT_MODEL) ?? usable[0];
+  }
+
   /** Edit mode is on while an edit model is selected. Going back selects the Create model from before. */
   function startEditing() {
-    const usable = editModels.filter((m) => !m.blocked);
-    const first = usable.find((m) => m.slug === DEFAULT_EDIT_MODEL) ?? usable[0];
+    const first = source && editModelFor(source);
     if (first) chooseModel(first.slug);
+    else toast.error("No edit model can use this video.");
   }
   const backToCreate = () => setSlug(createSlug);
+
+  /** For a failed edit: the same video and prompt, with Happy Wan. Undefined when that can't help. */
+  function retryFor(failed: TakeJson | null) {
+    if (!failed || !["failed", "error"].includes(failed.status)) return undefined;
+    const edited = versions.find((v) => v.id === failed.parentId);
+    const next = edited && hasVideo(edited) ? editModelFor(edited) : undefined;
+    if (!edited || next?.slug !== DEFAULT_EDIT_MODEL || next.path === failed.model) return undefined;
+    return {
+      label: `Try with ${next.label}`,
+      run: () => {
+        show(edited.id, versions);
+        chooseModel(next.slug);
+        if (!editPrompt.trim()) setEditPrompt(failed.prompt ?? "");
+      },
+    };
+  }
 
   function openMenu(filter: ModelFilter & { ratio?: string }) {
     setMenuFilter(filter);
@@ -239,6 +273,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   // A reference model's files come before the prompt, and one it always needs (a video) comes before the optional images.
   const reference = isReferenceKind(model.kind);
   const uploads = reference ? mainFields.filter(isMediaField) : [];
+  const sizeName = sizeField(model); // an edit's output size has its own place under the prompt
   const settingFields = mainFields.filter((name) => !uploads.includes(name));
   const startIsNeeded = !uploads.some((name) => model.schema.required?.includes(name));
 
@@ -257,7 +292,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
           <RatioHint
             model={model}
             // With an image on the form, only count models that can use it.
-            models={editing ? editModels : models.filter((m) => !startImages.length || startImageField(m))}
+            models={editing ? editModels.filter((m) => fitOf(m)?.state !== "no") : models.filter((m) => !startImages.length || startImageField(m))}
             onFind={(ratio) =>
               openMenu({
                 label: `Supports ${ratio}`,
@@ -310,7 +345,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   return (
     <div className="flex flex-col gap-5 rounded-xl border bg-card p-4 sm:p-5">
       <div ref={topRef} className="flex flex-col gap-3">
-        <Player take={take} slow={slow} submitting={pending} ratio={ratio} />
+        <Player take={take} slow={slow} submitting={pending} ratio={ratio} retry={retryFor(take)} />
         {take && <VersionsStrip versions={versions} selectedId={take.id} onSelect={(id) => show(id, versions)} disabled={pending} />}
         {!editing && source && <EditStart onStart={startEditing} disabled={pending} />}
         {take && (
@@ -345,6 +380,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         onOpenChange={setMenuOpen}
         filter={menuFilter}
         onClearFilter={() => setMenuFilter(null)}
+        fitOf={editing ? fitOf : undefined}
         disabled={pending}
       />
       {editing && source && <EditChip source={source} versions={versions} onStop={backToCreate} disabled={pending} />}
@@ -375,6 +411,15 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
           disabled={pending}
         />
       </div>
+      {editing && (
+        <OutputSize
+          model={model}
+          value={sizeName && values[sizeName]}
+          onChange={(size) => sizeName && changeSettings({ [sizeName]: size })}
+          source={source}
+          disabled={pending}
+        />
+      )}
       {settingFields.length > 0 && fields("settings", settingFields)}
       {moreFields.length > 0 && (
         <details className="rounded-md border px-3 py-2">
@@ -387,6 +432,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         body={checkBody}
         pending={pending}
         edit={editing}
+        sourceSeconds={source?.videoSeconds}
         check={checkBeforeConfirm}
         wordError={(error) => plainText(error, model.schema)}
         note={note}

@@ -1,4 +1,4 @@
-import { jsonb, numeric, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { doublePrecision, integer, jsonb, numeric, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 // One row per take (one video generation), whichever route made it.
 export const generations = pgTable("generations", {
@@ -17,6 +17,11 @@ export const generations = pgTable("generations", {
   statusUrl: text("status_url"),
   status: text("status").notNull().default("submitting"),
   resultUrl: text("result_url"),
+  // Read from the video file itself when the take completes (lib/video-file.ts). Empty when it couldn't be read.
+  videoWidth: integer("video_width"),
+  videoHeight: integer("video_height"),
+  videoSeconds: doublePrecision("video_seconds"),
+  videoBytes: doublePrecision("video_bytes"),
   error: text("error"),
   estimatedUsd: numeric("estimated_usd", { precision: 10, scale: 4 }),
   idempotencyKey: text("idempotency_key").unique(), // one take per Generate click

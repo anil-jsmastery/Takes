@@ -64,6 +64,11 @@
       "1080p": 1.632
     }
   },
+  "inputVideo": {
+    "minSeconds": 4,
+    "usesFirstSeconds": 30,
+    "maxBytes": 209715200
+  },
   "choices": {
     "preset_id": [
       {

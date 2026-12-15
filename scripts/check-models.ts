@@ -7,6 +7,7 @@ import { isEditKind } from "../lib/kinds";
 import { isVideoField, videoFieldOf } from "../lib/media";
 import type { ModelInfo } from "../lib/model-types";
 import { loadModels } from "../lib/models";
+import { sizeField } from "../lib/output-size";
 import { sampleInput, sampleSourceSeconds } from "../lib/price-input";
 import { usdFor } from "../lib/price-math";
 import { priceOf } from "../lib/pricing";
@@ -36,7 +37,7 @@ function formProblems(model: ModelInfo) {
   const values = initialValues(model.schema, model.cheap);
   const { main, more } = generatorFields(model, values);
   for (const name of requiredFields(model.schema, values).always) {
-    const filledByUs = name === "prompt" || name === videoField || props[name]?.const !== undefined;
+    const filledByUs = name === "prompt" || name === videoField || (isEditKind(model.kind) && name === sizeField(model)) || props[name]?.const !== undefined;
     if (!filledByUs && !main.includes(name) && !more.includes(name)) found.push(`${name} is required but not on the form`);
   }
   return found;

@@ -2,14 +2,16 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { generations, getDb, type Take } from "@/db";
 import { validate, type FormValues } from "./json-schema";
+import { isEditKind } from "./kinds";
 import { isVideoField } from "./media";
 import type { ModelInfo, Price } from "./model-types";
 import { findModel } from "./models";
 import { priceOf } from "./pricing";
 import { fillPriceFields } from "./price-input";
 import { secondsOf } from "./versions";
+import { videoFit } from "./video-fit";
 
-// Finished files run a little longer than asked (4 s came back as 4.46 s), and input seconds can be billed.
+// Only for videos whose real length we couldn't read: files run a little longer than asked (4 s came back as 4.46 s).
 const EXTRA_SOURCE_SECONDS = 0.5;
 
 /** price is null when nobody can tell us what this take costs. That is allowed; the confirm dialog says so. */
@@ -40,7 +42,7 @@ export async function prepareTake(modelSlug: string, values: FormValues): Promis
 
 /**
  * A video input must be one of our own finished takes: it becomes the edit's parent,
- * and its length decides the price.
+ * and its length decides the price. An edit model must also be able to use its size and length.
  */
 async function findSource(model: ModelInfo, input: FormValues): Promise<{ parent: Take | null; seconds: number | null } | { error: string }> {
   const urls = Object.entries(model.schema.properties ?? {})
@@ -57,6 +59,10 @@ async function findSource(model: ModelInfo, input: FormValues): Promise<{ parent
   if (!parent) return { error: "Only videos made here can be edited." };
   if (parent.expiresAt && parent.expiresAt.getTime() <= Date.now()) return { error: "This video has expired, so it can't be edited any more." };
 
+  const fit = isEditKind(model.kind) ? videoFit(model, parent) : null;
+  if (fit?.state === "no") return { error: `${model.label} can't edit this video. ${fit.text}.` };
+
+  if (parent.videoSeconds) return { parent, seconds: parent.videoSeconds };
   const seconds = await secondsOf(parent);
   return { parent, seconds: seconds === null ? null : seconds + EXTRA_SOURCE_SECONDS };
 }

@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
+    "videos:measure": "node --env-file-if-exists=.env.local --import tsx scripts/measure-videos.ts",
     "hf:smoke": "node --env-file-if-exists=.env.local --import tsx scripts/hf-smoke.ts",
     "models:sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-models.ts",
     "models:check": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/check-models.ts"
@@ -22,6 +23,7 @@
     "cn": "0.5.2",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.92.0",
+    "mp4box": "2.6.0",
     "next": "16.5.1",
     "next-themes": "0.4.6",
     "react": "19.3.1",

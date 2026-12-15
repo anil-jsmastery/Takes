@@ -1,6 +1,7 @@
 // Turns one Higgsfield docs page into a model file. Used by sync-models.ts.
 import type { FormValues, JsonSchema } from "../lib/json-schema";
 import { parsePricing } from "../lib/price-text";
+import { inputVideoFor } from "./input-limits";
 
 const KIND = /^([a-z-]+-to-video|video-[a-z]+|motion-[a-z]+|object-swap|restyle|first-last-frame|image-reference|finalize-draft)$/;
 
@@ -60,14 +61,17 @@ export function buildModel(path: string, docs: string, page: string | null, note
   const schema = page ? schemaIn(page) : null;
   const pricing = page && schema ? parsePricing(pricingIn(page), schema) : null;
   const access = accessIn(page, schema, note);
+  const kind = kindOf(path, schema ?? {});
+  const inputVideo = inputVideoFor(path, kind, page);
   return {
     path,
     label: page ? labelIn(page, path) : path,
-    kind: kindOf(path, schema ?? {}),
+    kind,
     docs,
     schema: schema ?? { type: "object", properties: {} },
     cheap: schema ? cheapFor(schema) : {},
     ...(pricing && { pricing }),
+    ...(inputVideo && { inputVideo }),
     ...(access && { access }),
   };
 }

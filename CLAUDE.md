@@ -33,6 +33,7 @@ Anil runs the build one step at a time with `/step N`. Each step's plan is in `p
 - **Next.js 16.5.1** (App Router, TypeScript, Tailwind CSS 4, ESLint). No `src/` folder; import alias `@/*`.
 - **shadcn/ui** via `npx shadcn@4.24.1`.
 - **Drizzle ORM 0.45.4** and **drizzle-kit 0.31.11**, with **@neondatabase/serverless 1.2.2**.
+- **mp4box 2.6.0** reads a finished video's real size and length.
 - **zod 4.6.7** and **tsx 4.23.16**.
 - **Clerk** for sign-in: **@clerk/nextjs 7.15.1**, with **@clerk/ui 1.47.6** for the shadcn theme.
 - Higgsfield: plain `fetch`. Don't use `@higgsfield/client`; the reasons are below.
@@ -119,6 +120,7 @@ Never wait for a video inside a server request or server action, because videos 
 
 - Drizzle schema in `db/schema.ts`, client in `db/index.ts`, migrations in `drizzle/`.
 - Migrate with `npm run db:migrate`.
+- `videoWidth`, `videoHeight`, `videoSeconds` and `videoBytes` are read from the video file's header when a take completes (`lib/video-file.ts`, mp4box). `npm run videos:measure` fills them in for takes without them, such as MCP takes.
 - The Neon MCP server (`neon`) is available in this Claude Code session. Use it to create the project and to check tables.
 
 ## App rules
@@ -140,6 +142,10 @@ Never wait for a video inside a server request or server action, because videos 
   - A model with an `access` note gets `"hidden": true` from the sync: it isn't in the menus on `/` and `/lab`, and the server refuses it. Its file stays, so old takes keep their model name. A hidden model stays hidden until `hidden` is deleted from its file.
   - A model with no known price is disabled in the menu, with the reason on hover.
   - The page opens with `DEFAULT_MODEL` (`lib/kinds.ts`), MiniMax H3 Lite text-to-video.
+  - Edit mode checks the video on top against each edit model (`videoFit` in `lib/video-fit.ts`): one that can't use it is greyed out with the reason, and one whose docs don't say which sizes it takes is noted "May not accept this video size". `prepareTake` refuses the first kind on the server too.
+  - The limits are `inputVideo` in the model files, read from the docs pages by `scripts/input-limits.ts`. Sizes that a model refused or accepted in real use go in `SEEN` there; then run the sync.
+  - An edit's output size (`components/output-size.tsx`, `lib/output-size.ts`) is right under the prompt, never in "More settings", and starts at the cheapest.
+  - A failed edit says "Failed" in the versions strip, with the reason on hover. On top, it offers "Try with Happy Wan" (only when that fits and isn't the model that failed).
   - The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
   - Generate and "Edit video" are never greyed out, except while a submit is in progress. What is missing is worked out on click (`checkBeforeConfirm`): an image-to-video model with only a prompt switches to its text-to-video version, and a text-to-video model with an image switches to its image-to-video version; anything else shows one message under the button, sometimes with a button that fixes it. `lib/needs.ts` reads what is missing from the schema's own rules.
   - Only one message shows near the button at a time.

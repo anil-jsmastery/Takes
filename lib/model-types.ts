@@ -19,6 +19,20 @@ export const pricingSchema = z.object({
 });
 export type Pricing = z.infer<typeof pricingSchema>;
 
+const frame = z.object({ width: z.number().int().positive(), height: z.number().int().positive() });
+
+// What an edit model accepts as its input video. A missing limit means the docs don't state it. Written by scripts/input-limits.ts.
+export const inputVideoSchema = z.object({
+  minSeconds: z.number().optional(),
+  maxSeconds: z.number().optional(),
+  usesFirstSeconds: z.number().optional(), // a longer video is cut to this
+  minPixels: z.number().optional(), // width × height
+  maxBytes: z.number().optional(),
+  refused: frame.optional(), // not in the docs: the model refused a video of this size
+  accepted: frame.optional(), // not in the docs: the model edited a video of this size
+});
+export type InputVideo = z.infer<typeof inputVideoSchema>;
+
 // The shape of one models/<slug>.json file. `npm run models:sync` writes these.
 export const modelFileSchema = z.object({
   path: z.string().min(1), // Higgsfield model path, e.g. minimax/h3-lite/text-to-video
@@ -28,6 +42,7 @@ export const modelFileSchema = z.object({
   schema: z.looseObject({ properties: z.record(z.string(), z.unknown()) }),
   cheap: z.record(z.string(), z.unknown()).default({}),
   pricing: pricingSchema.optional(), // left out when the docs page has no price we can read
+  inputVideo: inputVideoSchema.optional(), // only on edit models
   access: z.string().optional(), // why the model can't be used, e.g. "Contact sales…"
   hidden: z.boolean().optional(), // not in the model menus; old takes still find its name
   choices: z.record(z.string(), z.array(z.object({ value: z.string(), label: z.string() }))).optional(), // named values of an ID field

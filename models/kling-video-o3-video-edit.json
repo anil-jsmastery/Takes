@@ -65,5 +65,11 @@
     },
     "sourceSeconds": "rounded",
     "maxSourceSeconds": 15
+  },
+  "inputVideo": {
+    "refused": {
+      "width": 864,
+      "height": 480
+    }
   }
 }

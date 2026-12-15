@@ -19,9 +19,9 @@ function fromTakeOrSource<T>(take: TakeJson, versions: TakeJson[], read: (take: 
   return null;
 }
 
-/** How long a take's video is. */
+/** How long a take's video is, in whole seconds: the file's own length, or the one asked for. */
 export const secondsIn = (take: TakeJson, versions: TakeJson[]) =>
-  fromTakeOrSource(take, versions, (t) => (Number(t.input.duration) > 0 ? Number(t.input.duration) : null));
+  take.videoSeconds ? Math.round(take.videoSeconds) : fromTakeOrSource(take, versions, (t) => (Number(t.input.duration) > 0 ? Number(t.input.duration) : null));
 
 /** The shape (width / height) that was asked for. Null for "auto" all the way up. */
 export const ratioIn = (take: TakeJson, versions: TakeJson[]) => fromTakeOrSource(take, versions, (t) => ratioNumber(t.input.aspect_ratio));

@@ -9,6 +9,7 @@ import type { FormValues } from "@/lib/json-schema";
 import { kindText } from "@/lib/kinds";
 import type { ModelInfo, PriceSource } from "@/lib/model-types";
 import { problemsOf } from "@/lib/needs";
+import { chosenSize } from "@/lib/output-size";
 import { usdFor } from "@/lib/price-math";
 
 type Answer = { usd: number | null; source?: PriceSource; error?: string };
@@ -22,6 +23,8 @@ type Props = {
   pending: boolean;
   /** Edit models say "Edit video" instead of "Generate". */
   edit?: boolean;
+  /** The length of the edited video, for a price at once. Null when it isn't known. */
+  sourceSeconds?: number | null;
   /** Runs on click. A problem is shown under the button; null opens the confirm dialog. It may switch the model first. */
   check: () => Problem | null;
   /** Rewrites a server message for the visitor. */
@@ -52,7 +55,7 @@ const Note = ({ children }: { children: React.ReactNode }) => (children ? <p cla
 const labelOf = (edit?: boolean) => (edit ? "Edit video" : "Generate");
 
 /** Generate button with a live cost preview and a confirm dialog before anything is spent. */
-function PricedGenerateButton({ model, body, pending, edit, check, wordError = (e) => e, note, onConfirm, signedIn }: Props & { signedIn: boolean }) {
+function PricedGenerateButton({ model, body, pending, edit, sourceSeconds = null, check, wordError = (e) => e, note, onConfirm, signedIn }: Props & { signedIn: boolean }) {
   // The answers so far, by form. usd null without an error means the price is unknown.
   // Keeping them makes the price follow the duration slider back and forth without asking again.
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
@@ -82,13 +85,14 @@ function PricedGenerateButton({ model, body, pending, edit, check, wordError = (
   // Never show an old price for changed settings: until the new answer arrives, there is none.
   // Meanwhile the model file's rates, when it has them, give the number at once. The dialog still waits for the answer.
   const price = answers[formKey];
-  const instant = !price && complete && model.pricing && !edit ? usdFor(model.pricing, body, 0) : null;
+  // An edit's price doesn't wait for the prompt, so it follows the output size from the start.
+  const instant = !price && model.pricing && (edit || complete) ? usdFor(model.pricing, body, edit ? sourceSeconds : 0) : null;
   const exact = price && !price.error ? (price.usd === null ? "Price unknown" : `≈ $${price.usd.toFixed(2)} (${price.source})`) : null;
   const cost = exact ?? (instant ? `≈ $${instant.toFixed(2)}…` : "Price shown before you confirm");
   const summary = [
     `${model.label} · ${kindText(model.kind)}`,
     body.duration !== undefined && `${body.duration} s`,
-    body.resolution !== undefined && String(body.resolution),
+    chosenSize(model, body),
   ]
     .filter(Boolean)
     .join(" · ");

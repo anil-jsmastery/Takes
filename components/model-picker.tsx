@@ -18,9 +18,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ratiosOf } from "@/lib/aspect";
+import { cn } from "@/lib/utils";
 import { kindText } from "@/lib/kinds";
 import type { PricedModel } from "@/lib/model-types";
 import { modelTags } from "@/lib/start-image";
+import type { Fit } from "@/lib/video-fit";
 
 /** Shows only some models, e.g. the ones with 21:9. `label` is shown above the list. */
 export type ModelFilter = { label: string; keep: (model: PricedModel) => boolean };
@@ -36,6 +38,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   filter: ModelFilter | null;
   onClearFilter: () => void;
+  /** Edit models: can this one use the video on top? One that can't is greyed out, with the reason. */
+  fitOf?: (model: PricedModel) => Fit | null;
   disabled?: boolean;
 };
 
@@ -49,9 +53,14 @@ function matches(model: PricedModel, query: string) {
 }
 
 /** The one model menu, with search and prices. The generator passes either Create models or edit models. */
-export function ModelPicker({ groups: allGroups, value, onChange, open, onOpenChange, filter, onClearFilter, disabled }: Props) {
-  const groups = filter ? allGroups.map((g) => ({ ...g, items: g.items.filter((m) => !m.blocked && filter.keep(m)) })).filter((g) => g.items.length) : allGroups;
+export function ModelPicker({ groups: allGroups, value, onChange, open, onOpenChange, filter, onClearFilter, fitOf, disabled }: Props) {
+  const blockedBy = (m: PricedModel) => {
+    const fit = fitOf?.(m);
+    return m.blocked ?? (fit?.state === "no" ? fit.text : null);
+  };
+  const groups = filter ? allGroups.map((g) => ({ ...g, items: g.items.filter((m) => blockedBy(m) === null && filter.keep(m)) })).filter((g) => g.items.length) : allGroups;
   const selected = allGroups.flatMap((g) => g.items).find((m) => m.slug === value) ?? null;
+  const selectedFit = selected && fitOf?.(selected);
 
   return (
     <div className="flex flex-col gap-2">
@@ -96,10 +105,11 @@ export function ModelPicker({ groups: allGroups, value, onChange, open, onOpenCh
                 <ComboboxCollection>
                   {(m: PricedModel) => (
                     // Disabled items still react to the pointer, so the reason can show on hover.
-                    <ComboboxItem key={m.slug} value={m} disabled={m.blocked !== null} title={m.blocked ?? undefined} className="data-disabled:pointer-events-auto">
+                    <ComboboxItem key={m.slug} value={m} disabled={blockedBy(m) !== null} title={blockedBy(m) ?? undefined} className="data-disabled:pointer-events-auto">
                       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                         {nameOf(m)}
                         <Tags model={m} />
+                        <FitNote fit={fitOf?.(m)} className="w-full" />
                       </span>
                     </ComboboxItem>
                   )}
@@ -109,8 +119,15 @@ export function ModelPicker({ groups: allGroups, value, onChange, open, onOpenCh
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+      <FitNote fit={selectedFit} />
     </div>
   );
+}
+
+/** Why the model can't use the video on top, or what to know about it. */
+function FitNote({ fit, className }: { fit?: Fit | null; className?: string }) {
+  if (!fit?.text) return null;
+  return <span className={cn("text-xs", fit.state === "no" ? "text-amber-300" : "text-muted-foreground", className)}>{fit.text}</span>;
 }
 
 /** What the model needs from you, and the shapes it makes. Hover for the list of ratios. */

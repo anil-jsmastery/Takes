@@ -91,6 +91,33 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs inconsistency (names):** "Happy Horse 1.0" and "HappyHorse 1.1"; "Kling 3.0 4k" and "Kling 3.0" for the 4K pair; the pro and std pages of motion control have the same title. Happy Horse and Kling 4.0 text-to-video are in the category `image2video`.
 - **Docs mismatch (Restyle styles):** the page's example calls style `c2143317-…` "Cel-Shaded CG Anime"; the live preset list calls it "CG Anime" (21 styles, 16 Dec 2026).
 
+- **Failed edit (unsupported size):** `kling-video/o3/video-edit` (`mode: std`) refused a MiniMax H3 Lite 480P video of 864×480, 4.46 s (16 Dec 2026, take `0ae8d640`). Accepted at submit, then `failed` about 5 s later: "The video dimensions or aspect ratio are not supported by this model. Resize the video and try again." Not charged, according to the billing docs (failed jobs are refunded); we didn't check the balance. The message names neither the limit nor the size it got.
+- **Docs gap (input video size):** of the 19 edit models, only Genjutsu Object Swap states a frame size (at least 409,600 pixels, so 854×480). The other 18 pages say nothing about the input's width, height or aspect ratio, including Kling O3, which does refuse some. Table below.
+- **Output size differs from the source's:** Happy Wan edited a 640×480 video (4:3) at `480p` and returned 752×560, 7.88 s from 8.00 s. MiniMax H3 Lite 480P is 864×480 for 16:9, while Seedance 2.0 Mini 480p is 864×496.
+
+### Edit models: what they accept and which sizes they make
+
+From the docs pages saved in `docs/higgsfield/`, 16 Dec 2026. "Unknown" means that the page doesn't say. No page states an allowed input aspect ratio.
+
+| Model | Input size | Input length | Input file size | Output size choice |
+|---|---|---|---|---|
+| Happy Wan edit | Unknown; accepted 640×480 | Up to 45 s | Unknown | 480p, 720p, 1080p |
+| Happy Wan extend | Unknown | Up to 45 s | Unknown | 480p, 720p, 1080p |
+| Happy Wan Prime edit, extend | Unknown | Up to 45 s | Unknown | 480p, 720p, 1080p |
+| Seedance 2.5 edit, extend | Unknown | Unknown | Unknown | 480p, 720p, 1080p, 4K |
+| Kling O3 edit | Unknown; refused 864×480 | Unknown (billed for at most 15 s) | Unknown | `mode`: std (720p), pro (1080p), 4k |
+| Kling Omni edit | Unknown | Unknown (billed for at most 10 s) | Unknown | `mode`: std (720p), pro (1080p) |
+| Kling 4.0 edit | Unknown | Cut to 30 s | 2 GiB | 720p, 1080p, 4K |
+| Kling 4.0 Flash edit | Unknown | 3 to 20 s in total, longer clips are cut to 20 s | Unknown | None: always 720p |
+| Kling 2.6 and 3.0 motion control, Standard | Unknown | Unknown | Unknown | None: the price is for 720p |
+| Kling 2.6 and 3.0 motion control, Pro | Unknown | Unknown | Unknown | None: the price is for 1080p |
+| Genjutsu Light motion transfer, object swap | Unknown | Uses the first 15 s | Unknown | 480p, 720p, 1080p |
+| Genjutsu motion transfer | Unknown | At least 4 s, cut to 30 s | Unknown | 480p, 720p, 1080p |
+| Genjutsu object swap | At least 409,600 pixels | At least 4 s, cut to 30 s | Unknown | 480p, 720p, 1080p |
+| Genjutsu restyle | Unknown | At least 4 s, cut to 30 s | 200 MiB | 480p, 720p, 1080p |
+
+14 of the 19 offer a size choice; 5 don't (Kling 4.0 Flash and the four motion control models).
+
 ### Estimate endpoint, every model file
 
 15 Dec 2026, 23:24 (+0545). One free `POST /estimate/<model-path>` per file in `models/`, with its `cheap` values, a short prompt and, for image-to-video, a placeholder image URL. Nothing was generated.

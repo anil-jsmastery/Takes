@@ -28,6 +28,9 @@ export function fieldLabel(name: string, schema?: JsonSchema): string {
   return LABELS[name] ?? schema?.properties?.[name]?.title ?? spaced(name);
 }
 
+/** A take's saved error in plain words. Older ones have a doubled full stop. */
+export const errorText = (error: string) => plainText(error).replace(/(?<!\.)\.\.(?!\.)/g, ".");
+
 /** Puts labels in place of the raw names in a message: "image_urls[0] must be a URL" → "Image(s) 1 must be a URL". */
 export function plainText(text: string, schema?: JsonSchema): string {
   return text

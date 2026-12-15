@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { CancelButton } from "@/components/cancel-button";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
 import { useVideoShape } from "@/hooks/use-video-shape";
 import { fitStyle } from "@/lib/aspect";
 import { hasVideo } from "@/lib/edit-source";
 import { formatDuration, formatExpiry, tookText } from "@/lib/format";
-import { plainText } from "@/lib/labels";
+import { errorText } from "@/lib/labels";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
@@ -19,12 +20,14 @@ type Props = {
   submitting: boolean;
   /** The expected shape (width / height), until the video itself is loaded. Null when nobody knows. */
   ratio: number | null;
+  /** A button under the error of a failed take. */
+  retry?: { label: string; run: () => void };
 };
 
 const AREA = "relative mx-auto flex flex-col items-center justify-center gap-3 overflow-hidden rounded-lg p-4 text-center text-sm";
 
 /** The top of the generator: a placeholder, the progress, the finished video, or what went wrong. */
-export function Player({ take, slow, submitting, ratio }: Props) {
+export function Player({ take, slow, submitting, ratio, retry }: Props) {
   const wide = fitStyle(16 / 9); // for text, when there is no video
   if (submitting) return <Working key="submitting" status="submitting" ratio={ratio} />;
   if (!take) return <div style={wide} className={`${AREA} border border-dashed text-muted-foreground`}>Your video will appear here</div>;
@@ -54,7 +57,12 @@ export function Player({ take, slow, submitting, ratio }: Props) {
       ) : (
         <>
           <StatusBadge status={take.status} />
-          {take.status !== "canceled" && <p className="max-h-full overflow-y-auto text-red-400">{take.error ? plainText(take.error) : "No video was made."}</p>}
+          {take.status !== "canceled" && <p className="max-h-full overflow-y-auto text-red-400">{take.error ? errorText(take.error) : "No video was made."}</p>}
+          {retry && (
+            <Button type="button" variant="outline" size="sm" onClick={retry.run}>
+              {retry.label}
+            </Button>
+          )}
         </>
       )}
     </div>

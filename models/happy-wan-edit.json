@@ -82,5 +82,12 @@
       "1080p": 0.2
     },
     "inputSecondsBilled": true
+  },
+  "inputVideo": {
+    "maxSeconds": 45,
+    "accepted": {
+      "width": 640,
+      "height": 480
+    }
   }
 }

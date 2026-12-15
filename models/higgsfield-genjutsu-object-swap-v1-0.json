@@ -59,5 +59,10 @@
       "1080p": 0.8346
     },
     "sourceSeconds": "rounded up"
+  },
+  "inputVideo": {
+    "minSeconds": 4,
+    "usesFirstSeconds": 30,
+    "minPixels": 409600
   }
 }

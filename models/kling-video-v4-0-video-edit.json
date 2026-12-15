@@ -139,5 +139,9 @@
       "1080p": 0.047,
       "4k": 0.078
     }
+  },
+  "inputVideo": {
+    "usesFirstSeconds": 30,
+    "maxBytes": 2147483648
   }
 }
