@@ -27,13 +27,14 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - Was the $15 business-email offer shown? Did it accept a gmail address?
 - Could a free Higgsfield account connect the MCP? What happened when it tried to generate?
 - The console showed one "API key" (copied as one value), not a separate ID and secret as the docs describe. The single value does contain a colon (`id:secret` format), so `Authorization: Key <value>` worked first time.
-- Error returned on an empty balance (403, 402, or the request waits):
+- Error returned on an empty balance (403, 402, or the request waits): not tested (it would need an empty balance). Docs say 403; the app shows "Not enough balance" for 402 and 403.
 - What runs out first for a viewer:
 
 ## 3. Docs and SDK notes
 
 ### Smooth
 
+- Estimate matches the page price at both resolutions (4 s: $0.10 at 480P, $0.16 at 768P); an invalid key gets 401 from both estimate and submit, and nothing is created.
 - `POST /estimate/<model-path>` works and returned `{"usd": ...}` = $0.10 for MiniMax H3 Lite 4 s 480P, exactly the page's per-second price.
 - Submit → status → completed in 3 calls; status JSON matched the model page's output schema (`video.url`, `status_url`, `cancel_url`). First call worked with no auth trouble.
 - Completed status includes `expires_at` (7 days after completion), as the requests page says.

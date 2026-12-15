@@ -1,0 +1,1 @@
+ALTER TABLE "generations" ADD CONSTRAINT "generations_idempotency_key_unique" UNIQUE("idempotency_key");

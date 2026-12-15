@@ -25,7 +25,7 @@ export async function refreshTake(id: string): Promise<Take | null> {
         status: s.status,
         resultUrl: s.resultUrl ?? row.resultUrl,
         expiresAt: s.expiresAt ? new Date(s.expiresAt) : row.expiresAt,
-        error: s.error ?? errorFor(s.status),
+        error: errorFor(s.status, s.error),
         checkedAt: now,
         completedAt: isFinal(s.status) ? (row.completedAt ?? now) : null,
       })
@@ -39,7 +39,9 @@ export async function refreshTake(id: string): Promise<Take | null> {
   }
 }
 
-function errorFor(status: string) {
+/** Our message for a final status. Failed and nsfw jobs are refunded by Higgsfield. */
+function errorFor(status: string, error: string | null) {
   if (status === "nsfw") return "Blocked by moderation. Not charged. Try rewording the prompt.";
-  return null;
+  if (status === "failed") return `${error ?? "Generation failed"}. Not charged.`;
+  return error;
 }

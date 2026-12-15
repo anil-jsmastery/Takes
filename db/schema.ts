@@ -15,7 +15,7 @@ export const generations = pgTable("generations", {
   resultUrl: text("result_url"),
   error: text("error"),
   estimatedUsd: numeric("estimated_usd", { precision: 10, scale: 4 }),
-  idempotencyKey: text("idempotency_key"),
+  idempotencyKey: text("idempotency_key").unique(), // one take per Generate click
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   completedAt: timestamp("completed_at", { withTimezone: true }),

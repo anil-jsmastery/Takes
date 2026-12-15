@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { createTake } from "@/app/actions";
 import { CurrentTake } from "@/components/current-take";
 import { ModelForm } from "@/components/model-form";
-import { Button } from "@/components/ui/button";
+import { GenerateButton } from "@/components/generate-button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTakePoll } from "@/hooks/use-take-poll";
@@ -64,9 +64,11 @@ export function Studio({ models, initialTake }: Props) {
     setValues(fresh);
   }
 
-  function generate() {
+  const body = buildBody(model.schema, values);
+
+  function generate(idempotencyKey: string) {
     startTransition(async () => {
-      const result = await createTake(model!.slug, buildBody(model!.schema, values));
+      const result = await createTake(model!.slug, body, idempotencyKey);
       if ("error" in result) {
         toast.error(result.error);
         return;
@@ -110,9 +112,7 @@ export function Studio({ models, initialTake }: Props) {
 
       <ModelForm key={model.slug} model={model} values={values} onChange={setValues} disabled={pending} />
 
-      <Button onClick={generate} disabled={pending}>
-        {pending ? "Submitting…" : "Generate"}
-      </Button>
+      <GenerateButton model={model} body={body} pending={pending} onConfirm={generate} />
 
       {take && <CurrentTake take={take} slow={slow} />}
     </div>
