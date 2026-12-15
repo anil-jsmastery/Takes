@@ -76,6 +76,8 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Correction (uploads):** upload retention is documented after all, on `enterprise/data-retention.md`: uploads are deleted within seven days. It just isn't on the file-uploads page.
 - **MCP mismatch (Genjutsu Lite object swap):** the description says 720p or 1080p, but the options also list 4k.
 - **MCP bug (motion control quote):** `kling3_0_motion_control` with a source clip gives a 422 for a missing `duration`, which `models_explore` doesn't list as a setting.
+- **Docs mismatch (Happy Wan validation errors):** the Happy Wan video edit page says invalid or missing inputs return HTTP 400, while our notes from the general docs say 422. Not tested.
+- **Estimate for an edit is a sentence, even with a real video:** `alibaba/happy-wan/video-edit` returned the same per-second rates (HTTP 200, no `usd`) for a placeholder URL and for a real 4 s take (16 Dec 2026), so the endpoint doesn't give a total for the clip. The app uses the rates in `models/happy-wan-edit.json`.
 
 ### Estimate endpoint, every model file
 
