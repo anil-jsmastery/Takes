@@ -14,6 +14,7 @@ import type { TakeJson } from "@/lib/take-json";
 export function CurrentTake({ take, slow }: { take: TakeJson; slow: boolean }) {
   const now = useNow(!isDone(take.status));
   const started = new Date(take.submittedAt ?? take.createdAt).getTime();
+  const expired = formatExpiry(take.expiresAt, now) === "Expired";
   const [canceling, setCanceling] = useState(false);
 
   // Tell the user once when the take ends badly.
@@ -46,7 +47,8 @@ export function CurrentTake({ take, slow }: { take: TakeJson; slow: boolean }) {
       {slow && !isDone(take.status) && <p className="text-sm text-amber-300">Still working, videos can take several minutes.</p>}
       {take.error && <p className="text-sm text-red-400">{take.error}</p>}
 
-      {take.status === "completed" && take.resultUrl && (
+      {expired && <p className="text-sm text-muted-foreground">This video has expired. Higgsfield keeps videos for about 7 days.</p>}
+      {take.status === "completed" && take.resultUrl && !expired && (
         <>
           <video src={take.resultUrl} controls autoPlay muted loop playsInline className="w-full rounded-md bg-black" />
           <p className="text-sm text-muted-foreground">

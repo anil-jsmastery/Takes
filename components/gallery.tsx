@@ -3,7 +3,7 @@ import { count, desc, sum } from "drizzle-orm";
 import { TakeCard } from "@/components/take-card";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { generations, getDb } from "@/db";
-import { loadModels } from "@/lib/models";
+import { modelLabels } from "@/lib/models";
 import { toTakeJson } from "@/lib/take-json";
 
 const PAGE_SIZE = 24;
@@ -18,8 +18,7 @@ export async function Gallery({ searchParams }: { searchParams: Promise<{ page?:
   ]);
 
   // Show the model's label when we have its file, else the path without the kind.
-  const labels = new Map(loadModels().map((m) => [m.path, m.label]));
-  const nameFor = (path: string) => labels.get(path) ?? path.split("/").slice(0, -1).join("/");
+  const nameFor = modelLabels();
   const pages = Math.max(1, Math.ceil(totals.takes / PAGE_SIZE));
 
   return (

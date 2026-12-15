@@ -33,6 +33,11 @@ export function isVideoField(name: string, prop: JsonSchema) {
   return /_urls?$/.test(name) && mediaKind(name, prop) === "video";
 }
 
+/** The model's first video input, e.g. video_url on an edit model. */
+export function videoFieldOf(schema: JsonSchema) {
+  return Object.entries(schema.properties ?? {}).find(([name, prop]) => isVideoField(name, prop))?.[0];
+}
+
 /** Swaps every pending upload for `replace(id)`. Works on single values and arrays. */
 export function mapPending(values: Record<string, unknown>, replace: (value: string) => string) {
   const out: Record<string, unknown> = {};

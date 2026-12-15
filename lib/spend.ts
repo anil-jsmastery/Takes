@@ -1,27 +1,30 @@
 import "server-only";
-import { and, gte, notInArray, sum } from "drizzle-orm";
+import { and, count, eq, gte, notInArray, sum } from "drizzle-orm";
 import { generations, getDb } from "@/db";
 
 // Refunded or never-charged statuses don't count towards today's spend.
 const NOT_CHARGED = ["failed", "nsfw", "canceled", "error"];
 
-/** The daily limit from TAKES_DAILY_LIMIT_USD, or null when it isn't set to a number. */
-export function dailyLimitUsd(): number | null {
-  const limit = Number(process.env.TAKES_DAILY_LIMIT_USD);
-  return process.env.TAKES_DAILY_LIMIT_USD && Number.isFinite(limit) ? limit : null;
+function startOfToday() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0); // midnight in the server's time zone
+  return d;
 }
 
-/** Sum of estimatedUsd for takes created today (local day on this machine). */
+/** Sum of estimatedUsd for takes created today. */
 export async function todaySpendUsd(): Promise<number> {
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
   const [row] = await getDb()
     .select({ usd: sum(generations.estimatedUsd) })
     .from(generations)
-    .where(and(gte(generations.createdAt, startOfDay), notInArray(generations.status, NOT_CHARGED)));
+    .where(and(gte(generations.createdAt, startOfToday()), notInArray(generations.status, NOT_CHARGED)));
   return Number(row?.usd ?? 0);
 }
 
-export function limitMessage(limit: number) {
-  return `Daily limit reached ($${limit.toFixed(2)}). Change TAKES_DAILY_LIMIT_USD to raise it.`;
+/** How many takes this visitor made today. Takes that failed on our or Higgsfield's side don't count. */
+export async function todayTakesFrom(ipHash: string): Promise<number> {
+  const [row] = await getDb()
+    .select({ takes: count() })
+    .from(generations)
+    .where(and(eq(generations.ipHash, ipHash), gte(generations.createdAt, startOfToday()), notInArray(generations.status, ["failed", "error"])));
+  return row?.takes ?? 0;
 }

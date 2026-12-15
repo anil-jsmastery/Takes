@@ -11,6 +11,9 @@ import { requestFill } from "@/lib/form-bridge";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
+// No sign-in, so deleting is only offered when the app runs locally (the server checks this too).
+const CAN_DELETE = process.env.NODE_ENV === "development";
+
 type Props = { take: TakeJson; open: boolean; onOpenChange: (open: boolean) => void };
 
 /** Everything about one take, plus Reuse / Use as input / Delete. */
@@ -119,7 +122,7 @@ export function TakeDialog({ take, open, onOpenChange }: Props) {
                 {pending ? "Deleting…" : "Yes, delete"}
               </Button>
             </div>
-          ) : (
+          ) : !CAN_DELETE ? null : (
             <Button variant="destructive" size="sm" onClick={() => setConfirming(true)} disabled={!isDone(take.status) && take.source === "api"}>
               Delete
             </Button>

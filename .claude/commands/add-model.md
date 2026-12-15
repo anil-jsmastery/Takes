@@ -14,6 +14,7 @@ Add the Higgsfield video model in `$ARGUMENTS` to the app.
    - `docs` (the page file)
    - `schema`: copied exactly from the page; never invent fields
    - `cheap`: shortest duration, lowest resolution, audio off
+   - `price`: only when the free estimate (`POST /estimate/<path>`) answers with text instead of a `usd` number. Copy the per-second rates from the page's Pricing section: `{ "usdPerSecond": { "480p": 0.05 }, "inputSecondsBilled": true }`. The keys must match the schema's `resolution` values. Set `inputSecondsBilled` to true only when the page says input video seconds are charged too. If the page has no per-second price, leave `price` out; the app then refuses the model.
 3. **Video only.** If the model doesn't output video, stop and say so.
 4. If the page says the model needs sales access, or isn't available through the API, still add the file, but with `"access": "<what the page says>"`. The form then shows that note.
 5. Run `npx tsc --noEmit` and `npm run build`. Tell Anil the model's fields and its cheapest settings. Generate nothing.

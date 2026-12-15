@@ -1,8 +1,11 @@
-import { jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { jsonb, numeric, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 // One row per take (one video generation), whichever route made it.
 export const generations = pgTable("generations", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // The take whose video was used as input (an edit). Empty for an original.
+  parentId: uuid("parent_id").references((): AnyPgColumn => generations.id, { onDelete: "set null" }),
+  ipHash: text("ip_hash"), // SHA-256 of the visitor's IP, for the per-visitor limit. Never the raw IP.
   source: text("source").$type<"api" | "mcp" | "cli">().notNull().default("api"),
   kind: text("kind").notNull(), // e.g. text-to-video, image-to-video, video-extend
   model: text("model").notNull(), // Higgsfield model path

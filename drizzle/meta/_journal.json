@@ -15,6 +15,13 @@
       "when": 1797347503000,
       "tag": "0001_neat_karnak",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797355604732,
+      "tag": "0002_narrow_wildside",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | Step 4 app take `db9e0988` | API (app server action + polling route) | minimax/h3-lite/text-to-video | 4 s, 480P, 16:9 | 161 (queued <4 s, then in_progress; measured by 3 s app polling) | $0.10 (estimate) |
 | Step 7 image-to-video take `d5c3cf36` | API (script calling the app's server actions) | minimax/h3-lite/image-to-video | 4 s, 480P, aspect `auto`, one 248 KB JPG | 135 (queued until about 9 s, then in_progress; upload took 2.0 s before submit) | $0.10 (estimate) |
 | Step 8 MCP take `462beda7` | MCP (Claude Code) | seedance_2_0_mini (text-to-video) | 4 s, 480p, 16:9, audio off | 72 (from the credit charge to the file's timestamp) | 2 credits |
+| Step 11 landing page take `bb2379c1` | API (app, clicked through `/`) | minimax/h3-lite/text-to-video | 4 s, 480P, 16:9 | 280 | $0.10 (estimate) |
 
 ## 2. Free tier
 

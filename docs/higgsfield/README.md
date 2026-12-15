@@ -20,6 +20,7 @@ Check each model's exact path in the console.
 
 | Model | Kind |
 |---|---|
+| Happy Wan video-edit (`alibaba/happy-wan/video-edit`), save as `happy-wan-edit.md` | edit a finished take, cheapest edit model |
 | Seedance 2.5 video-extend | extend a finished take |
 | Seedance 2.5 video-edit | edit a finished take |
 | Seedance 2.5 reference-to-video | keep a subject consistent from reference images |

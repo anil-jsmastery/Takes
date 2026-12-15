@@ -16,13 +16,17 @@ type Props = {
   disabled?: boolean;
   /** Renders a media field (name ends in _url / _urls). */
   renderMedia?: (name: string, prop: JsonSchema) => React.ReactNode;
+  /** Show only these fields. Leave out to show them all. */
+  only?: string[];
+  /** The "Advanced: edit JSON" switch (used on /lab). */
+  jsonEditor?: boolean;
 };
 
 /** Builds the form from the model's JSON schema. No field is hard-coded. */
-export function ModelForm({ model, values, onChange, disabled, renderMedia }: Props) {
+export function ModelForm({ model, values, onChange, disabled, renderMedia, only, jsonEditor = true }: Props) {
   const [advanced, setAdvanced] = useState(false);
   const { always, either } = requiredFields(model.schema);
-  const fields = Object.entries(model.schema.properties ?? {}).filter(([, prop]) => prop.const === undefined);
+  const fields = Object.entries(model.schema.properties ?? {}).filter(([name, prop]) => prop.const === undefined && (!only || only.includes(name)));
   const set = (name: string, value: unknown) => onChange({ ...values, [name]: value });
 
   return (
@@ -50,14 +54,16 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia }: Pr
         ))
       )}
 
-      {either.size > 0 && !advanced && (
+      {!advanced && fields.some(([name]) => either.has(name)) && (
         <p className="text-xs text-muted-foreground">† Fill at least one of: {[...either].join(", ")}</p>
       )}
 
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Switch checked={advanced} onCheckedChange={setAdvanced} size="sm" />
-        Advanced: edit JSON
-      </label>
+      {jsonEditor && (
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Switch checked={advanced} onCheckedChange={setAdvanced} size="sm" />
+          Advanced: edit JSON
+        </label>
+      )}
     </div>
   );
 }
@@ -151,7 +157,7 @@ function Field({ name, prop, mark, value, onChange, disabled, renderMedia }: Fie
 }
 
 /** Shows the exact request body as JSON. Edits are checked against the schema as you type. */
-function JsonEditor({ model, values, onChange, disabled }: Omit<Props, "renderMedia">) {
+function JsonEditor({ model, values, onChange, disabled }: Pick<Props, "model" | "values" | "onChange" | "disabled">) {
   const [text, setText] = useState(() => JSON.stringify(buildBody(model.schema, values), null, 2));
   const [problems, setProblems] = useState<string[]>([]);
 

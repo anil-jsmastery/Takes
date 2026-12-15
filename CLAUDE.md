@@ -9,7 +9,7 @@ Where each part runs:
 
 - **In the app:** generate videos with the **Higgsfield API** (server key, pay-as-you-go balance).
 - **In Claude Code:** generate the same video with the **Higgsfield MCP server** (browser sign-in, plan credits).
-- **Everywhere:** every generation is saved as a row in **Neon Postgres** (free tier), and the app's gallery shows all of them.
+- **Everywhere:** every generation is saved as a row in **Neon Postgres** (free tier). Finished ones show on `/explore`, and `/lab` shows all of them.
 
 It is also a hands-on test for a sponsor evaluation, so we record how long things take and what breaks.
 
@@ -45,7 +45,10 @@ Further rules:
 - `.env.local` holds:
   - `DATABASE_URL`
   - `HF_CREDENTIALS`: the key from the console's "Copy API key" (format `id:secret`)
-  - `TAKES_DAILY_LIMIT_USD`
+  - `TAKES_DAILY_LIMIT_USD`: spending cap per day for the whole site
+  - `TAKES_GENERATION_ENABLED`: `true` turns generating on; anything else, or no value, is off
+  - `TAKES_IP_DAILY_LIMIT`: takes per visitor per day (default 3)
+  - `TAKES_PUBLIC_MAX_SECONDS`: longest video a visitor can make (default 5)
 - You can't read or edit `.env.local`. When a step needs a new value, tell Anil the exact line to add.
 - Keep `.env.example` up to date with names only, no values. `.gitignore` must ignore `.env*` but keep `!.env.example`.
 - The Higgsfield key is **server-only**:
@@ -120,7 +123,19 @@ Never wait for a video inside a server request or server action, because videos 
 
 ## App rules
 
-- **No sign-in.** This app runs locally for one person. Don't deploy it publicly without adding auth, because anyone could spend the balance.
+- **Public, with no sign-in.** Anyone can generate and view. There are no accounts, so the money guards below are the only protection for the balance.
+- **Pages:** `/` is the landing page with the generator and prompt edits, `/explore` is the public list of finished videos, and `/lab` is the old test bench (gallery and JSON editor).
+- **No video storage.** We keep Higgsfield's result URL in the database. Videos expire after about 7 days (`expiresAt`), and Explore hides expired ones.
+- **Edits:** an edit is a new take. Its `parentId` is the edited take, and that take's `resultUrl` is the video input.
+- **Money guards.** `createTake` in `app/actions.ts` is the only way to submit, and it checks all of these on the server before every submit, from any page:
+  - `TAKES_GENERATION_ENABLED` is `true`.
+  - The visitor is under `TAKES_IP_DAILY_LIMIT`. Visitors are told apart by a SHA-256 hash of their IP (`x-forwarded-for`). Never store or log the raw IP, and never send the hash to the browser.
+  - The site is under `TAKES_DAILY_LIMIT_USD`, with this take's price included.
+  - Duration is at most `TAKES_PUBLIC_MAX_SECONDS`, and resolution is the model's cheapest.
+  - The cost is a known number: the free estimate, or the `price` in the model file. Otherwise refuse.
+  - A video input is one of our own finished takes, because we can't price a video of unknown length.
+- Every refusal says which limit was hit, in words a visitor understands.
+- **Deleting** takes works only under `npm run dev`, so visitors can't delete anything.
 - Keep files small and code beginner-readable.
 - Use Server Components and server actions, plus one route handler for polling.
 - Show every status clearly: `submitting`, `queued`, `in_progress`, `completed`, `failed`, `nsfw`, `canceled`, `error`.

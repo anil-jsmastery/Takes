@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { createTake, uploadMedia } from "@/app/actions";
+import { createTake } from "@/app/actions";
 import { CurrentTake } from "@/components/current-take";
-import { MediaPicker, type FinishedTake, type PendingFile } from "@/components/media-picker";
+import { MediaPicker, type FinishedTake } from "@/components/media-picker";
 import { ModelForm } from "@/components/model-form";
 import { GenerateButton } from "@/components/generate-button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ESTIMATE_PLACEHOLDER, usePendingFiles } from "@/hooks/use-pending-files";
 import { useTakePoll } from "@/hooks/use-take-poll";
 import { onFill } from "@/lib/form-bridge";
 import { buildBody, initialValues, type FormValues } from "@/lib/json-schema";
-import { PENDING_PREFIX, isVideoField, mapPending } from "@/lib/media";
+import { isVideoField, mapPending } from "@/lib/media";
 import { isDone } from "@/lib/status";
 import type { ModelInfo } from "@/lib/model-types";
 import type { TakeJson } from "@/lib/take-json";
@@ -22,16 +23,13 @@ const DEFAULT_MODEL = "minimax-h3-lite-t2v"; // the cheapest model
 
 type Props = { models: ModelInfo[]; initialTake: TakeJson | null; finishedTakes: FinishedTake[] };
 
-// Stands in for a local file while estimating; the price doesn't depend on the image itself.
-const ESTIMATE_PLACEHOLDER = "https://example.com/pending-upload.jpg";
-
 /** The "New take" panel: model menu, generated form, Generate button and the current take. */
 export function Studio({ models, initialTake, finishedTakes }: Props) {
   const startModel = models.find((m) => m.path === initialTake?.model) ?? models.find((m) => m.slug === DEFAULT_MODEL) ?? models[0];
   const [slug, setSlug] = useState(startModel?.slug);
   const [values, setValues] = useState<FormValues>(() => (startModel ? initialValues(startModel.schema, startModel.cheap) : {}));
   const [pending, startTransition] = useTransition();
-  const [files, setFiles] = useState<Record<string, PendingFile>>({}); // local files waiting for Generate
+  const { files, addFile, uploadPending } = usePendingFiles(); // local files waiting for Generate
   const { take, slow, setTake } = useTakePoll(initialTake);
   const router = useRouter();
 
@@ -92,34 +90,11 @@ export function Studio({ models, initialTake, finishedTakes }: Props) {
   const body = buildBody(model.schema, values);
   const estimateBody = mapPending(body, () => ESTIMATE_PLACEHOLDER);
 
-  function addFile(file: File) {
-    const id = `${PENDING_PREFIX}${crypto.randomUUID()}`;
-    setFiles((prev) => ({ ...prev, [id]: { file, preview: URL.createObjectURL(file) } }));
-    return id;
-  }
-
-  /** Uploads local files (after the cost check, when Generate is confirmed). A failed upload stops the take. */
-  async function uploadPending(): Promise<FormValues | null> {
-    const urls: Record<string, string> = {};
-    for (const [id, { file }] of Object.entries(files)) {
-      if (!JSON.stringify(body).includes(id)) continue; // removed from the form
-      const form = new FormData();
-      form.append("file", file);
-      const result = await uploadMedia(form);
-      if ("error" in result) {
-        toast.error(`${result.error} Nothing was generated.`);
-        return null;
-      }
-      urls[id] = result.url;
-    }
-    if (Object.keys(urls).length) setValues((prev) => mapPending(prev, (id) => urls[id] ?? id)); // don't upload twice
-    return mapPending(body, (id) => urls[id] ?? id);
-  }
-
   function generate(idempotencyKey: string) {
     startTransition(async () => {
-      const finalBody = await uploadPending();
+      const finalBody = await uploadPending(body);
       if (!finalBody) return;
+      setValues((prev) => ({ ...prev, ...finalBody })); // keep the uploaded URLs, so a second try doesn't upload again
       const result = await createTake(model!.slug, finalBody, idempotencyKey);
       if ("error" in result) {
         toast.error(result.error);

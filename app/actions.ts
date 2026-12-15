@@ -2,62 +2,54 @@
 
 import { eq } from "drizzle-orm";
 import { generations, getDb } from "@/db";
-import { HiggsfieldError, cancel, estimate, remove, submit, uploadFile } from "@/lib/higgsfield";
-import { validate, type FormValues } from "@/lib/json-schema";
+import { HiggsfieldError, cancel, remove, submit, uploadFile } from "@/lib/higgsfield";
+import type { FormValues } from "@/lib/json-schema";
+import { spendLimit, switchedOff, visitorHash, visitorLimit } from "@/lib/limits";
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/media";
-import { findModel } from "@/lib/models";
-import { dailyLimitUsd, limitMessage, todaySpendUsd } from "@/lib/spend";
+import { prepareTake } from "@/lib/prepare-take";
 import { isDone } from "@/lib/status";
 import { toTakeJson, type TakeJson } from "@/lib/take-json";
 
 export type CreateTakeResult = { take: TakeJson } | { error: string };
 
-function withoutEmpty(values: FormValues) {
-  return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== ""));
-}
-
-/** The cost preview next to Generate. Returns null when Higgsfield can't estimate it. */
+/** The cost preview next to Generate. usd is null when the take can't be made; error says why. */
 export async function estimateTake(modelSlug: string, values: FormValues): Promise<{ usd: number | null; error?: string }> {
-  const model = findModel(modelSlug);
-  if (!model) return { usd: null, error: "Unknown model" };
-  const input = withoutEmpty(values);
-  if (validate(model.schema, input).length) return { usd: null }; // not complete yet
   try {
-    return { usd: await estimate(model.path, input) };
+    const prepared = await prepareTake(modelSlug, values);
+    return "error" in prepared ? { usd: null, error: prepared.error } : { usd: prepared.usd };
   } catch (err) {
     return { usd: null, error: (err as Error).message };
   }
 }
 
 /**
- * Validates the input, checks the daily limit, saves a row, submits to Higgsfield and returns at once.
+ * Checks every money guard, saves a row, submits to Higgsfield and returns at once.
  * The browser makes one idempotencyKey per Generate click; a second call with the same key returns
  * the same take instead of a new one. Never retries with a new key.
  */
 export async function createTake(modelSlug: string, values: FormValues, idempotencyKey: string): Promise<CreateTakeResult> {
-  const model = findModel(modelSlug);
-  if (!model) return { error: `Unknown model: ${modelSlug}` };
   if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) return { error: "Missing idempotency key" };
 
-  const db = getDb();
+  // 1. Off switch.
+  const off = switchedOff();
+  if (off) return { error: off };
+
   // Same click arriving twice (double-click, resend): return the take we already made.
+  const db = getDb();
   const existing = await findByKey(idempotencyKey);
   if (existing) return { take: toTakeJson(existing) };
 
-  // 1. Check the input against the model's schema. Unknown fields are refused here, not sent.
-  const input = withoutEmpty(values);
-  const problems = validate(model.schema, input);
-  if (problems.length) return { error: problems.join(". ") };
+  // 2. Public caps, the model's schema, and a known price.
+  const prepared = await prepareTake(modelSlug, values);
+  if ("error" in prepared) return prepared;
+  const { model, input, parent, usd } = prepared;
 
-  // 2. Daily limit. Checked before anything is sent to Higgsfield, then again with this take's estimate.
-  const limit = dailyLimitUsd();
-  if (limit === null) return { error: "TAKES_DAILY_LIMIT_USD is not set in .env.local, so Generate is off." };
-  const spent = await todaySpendUsd();
-  if (spent >= limit) return { error: limitMessage(limit) };
-  const usd = await estimate(model.path, input).catch(() => null);
-  if (usd !== null && spent + usd > limit) return { error: limitMessage(limit) };
+  // 3. This visitor's daily limit, then the spending cap for the whole site.
+  const ipHash = await visitorHash();
+  const refused = (await visitorLimit(ipHash)) ?? (await spendLimit(usd));
+  if (refused) return { error: refused };
 
-  // 3. Save the row first, so the take exists even if submit fails. The key is unique in the table.
+  // 4. Save the row first, so the take exists even if submit fails. The key is unique in the table.
   let row;
   try {
     [row] = await db
@@ -70,7 +62,9 @@ export async function createTake(modelSlug: string, values: FormValues, idempote
         input,
         inputImageUrl: firstImageUrl(model.schema.properties ?? {}, input),
         idempotencyKey,
-        estimatedUsd: usd === null ? null : String(usd),
+        estimatedUsd: String(usd),
+        parentId: parent?.id,
+        ipHash,
       })
       .returning();
   } catch (err) {
@@ -79,7 +73,15 @@ export async function createTake(modelSlug: string, values: FormValues, idempote
     throw err;
   }
 
-  // 4. Submit and save what Higgsfield returned.
+  // 5. Check both limits again with this row counted. Without this, several submits sent at the
+  //    same moment could all pass step 3 before any of them was saved.
+  const tooLate = (await visitorLimit(ipHash, 0)) ?? (await spendLimit(0));
+  if (tooLate) {
+    await db.delete(generations).where(eq(generations.id, row.id));
+    return { error: tooLate };
+  }
+
+  // 6. Submit and save what Higgsfield returned.
   try {
     const sub = await submit(model.path, input, { idempotencyKey });
     const [updated] = await db
@@ -89,7 +91,7 @@ export async function createTake(modelSlug: string, values: FormValues, idempote
       .returning();
     return { take: toTakeJson(updated) };
   } catch (err) {
-    // 5. Submit failed: mark the take as error. No automatic retry with a new key.
+    // 7. Submit failed: mark the take as error. No automatic retry with a new key.
     const message = err instanceof HiggsfieldError ? err.message : `Submit failed: ${(err as Error).message}`;
     await db.update(generations).set({ status: "error", error: message }).where(eq(generations.id, row.id));
     return { error: message };
@@ -128,8 +130,10 @@ export async function cancelTake(id: string): Promise<{ ok: true } | { error: st
 /**
  * Deletes a take. For a finished API take we also delete Higgsfield's copy first.
  * MCP and CLI takes are only removed from our database.
+ * Only works under `npm run dev`: there is no sign-in, so a deployed app must not let visitors delete.
  */
 export async function deleteTake(id: string): Promise<{ ok: true } | { error: string }> {
+  if (process.env.NODE_ENV !== "development") return { error: "Deleting only works when the app runs locally." };
   const db = getDb();
   const [row] = await db.select().from(generations).where(eq(generations.id, id));
   if (!row) return { ok: true };
@@ -150,6 +154,8 @@ export async function deleteTake(id: string): Promise<{ ok: true } | { error: st
 
 /** Uploads one media file to Higgsfield and returns its public URL. Runs only after the cost check. */
 export async function uploadMedia(form: FormData): Promise<{ url: string } | { error: string }> {
+  const refused = switchedOff() ?? (await visitorLimit(await visitorHash()));
+  if (refused) return { error: refused };
   const file = form.get("file");
   if (!(file instanceof File)) return { error: "No file received." };
   if (file.size > MAX_UPLOAD_BYTES) return { error: `${file.name} is over 50 MB.` };
