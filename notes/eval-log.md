@@ -20,6 +20,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 |---|---|---|---|---|---|
 | Step 3 smoke (script) | API | minimax/h3-lite/text-to-video | 4 s, 480P, default 16:9 | 79.4 (queued 0.3 s → in_progress 2.7 s → completed 78.9 s) | $0.10 (estimate endpoint; matches docs $0.025/s × 4) |
 | Step 4 app take `db9e0988` | API (app server action + polling route) | minimax/h3-lite/text-to-video | 4 s, 480P, 16:9 | 161 (queued <4 s, then in_progress; measured by 3 s app polling) | $0.10 (estimate) |
+| Step 7 image-to-video take `d5c3cf36` | API (script calling the app's server actions) | minimax/h3-lite/image-to-video | 4 s, 480P, aspect `auto`, one 248 KB JPG | 135 (queued until about 9 s, then in_progress; upload took 2.0 s before submit) | $0.10 (estimate) |
 
 ## 2. Free tier
 
@@ -57,6 +58,9 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs gap (DELETE):** the docs say `DELETE /requests/{id}` returns 200 `{"status":"deleted"}` even when already deleted, but don't cover unknown IDs. A made-up ID returns `404 {"detail":"Not found"}`. The app treats 404 as "already gone". (The documented 409 for running requests wasn't tested, because it would need a paid running job.)
 - **API/MCP mismatch (models):** `minimax/h3-lite/*` works on the API but is missing from the MCP's video list (72 entries, 15 Dec 2026). The MCP has `minimax_h3` (2K only), `minimax_h3_max` (5 s minimum) and `minimax_hailuo`. Model IDs also differ in style: `minimax/h3-lite/text-to-video` on the API, `minimax_h3_max` on the MCP.
 - **MCP note:** `models_explore` list for video returns about 108,000 characters, too big for one Claude Code tool result; `search` is the practical way to find a model.
+- Image-to-video worked first time with a 248 KB JPG uploaded through `/files/generate-upload-url`. `aspect_ratio: "auto"` followed the portrait photo: 853×1280 in, 480×736 out.
+- **Docs gap (default framing):** the image-to-video page says output framing adapts to the keyframe, but `aspect_ratio` defaults to `16:9`. It doesn't say which wins when a portrait image is sent without `aspect_ratio`. We sent `auto`.
+- **Docs gap (audio and length):** the H3 Lite pages never mention audio, and there is no audio parameter, but the image-to-video MP4 has an AAC audio track. The 4 s request returned 4.46 s of video.
 - **Docs gap:** no balance endpoint is documented, so the app can't show the remaining USD balance.
 
 ## API vs MCP
