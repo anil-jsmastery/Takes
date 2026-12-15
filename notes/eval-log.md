@@ -10,8 +10,8 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 | API key created | | |
 | First video via API script (step 3) | 20:46 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
 | First video via API in the app (step 4) | 20:53 (+0545), 15 Dec 2026 | (Anil: fill from signup time) |
-| MCP connected in Claude Code | | |
-| First video via MCP (step 8) | | |
+| MCP connected in Claude Code | between 21:0x and 21:22 (+0545), 15 Dec 2026 (connected when checked at 21:22) | (Anil: fill from signup time) |
+| First video via MCP (step 8) | not reached: MiniMax H3 Lite isn't offered over the MCP | |
 | First video via CLI (optional) | | |
 
 ## Generation timings and cost
@@ -26,6 +26,9 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - Did signup ask for a card before the first call?
 - Was the $15 business-email offer shown? Did it accept a gmail address?
 - Could a free Higgsfield account connect the MCP? What happened when it tried to generate?
+  - 15 Dec 2026, 21:0x (+0545): the server isn't set up in the build session. `claude mcp get higgsfield` → `No MCP server named "higgsfield".` `claude mcp list` shows neon connected and no higgsfield entry. The step 8 MCP video is paused until it is added and signed in.
+  - 15 Dec 2026, 21:22 (+0545): now connected (`https://mcp.higgsfield.ai/mcp`, HTTP, local scope). The account is on the `starter` plan with 280 credits, so this doesn't answer the free-account question.
+  - No MCP video was made, because the approved model isn't in the MCP. `estimate_video_cost` with `model: "minimax_h3_lite"` → `Invalid request: unknown model "minimax_h3_lite". Use models_explore(action:'list') to see available models.` `models_explore` get → `Model not found: minimax_h3_lite`. `generate_video` was not called.
 - The console showed one "API key" (copied as one value), not a separate ID and secret as the docs describe. The single value does contain a colon (`id:secret` format), so `Authorization: Key <value>` worked first time.
 - Error returned on an empty balance (403, 402, or the request waits): not tested (it would need an empty balance). Docs say 403; the app shows "Not enough balance" for 402 and 403.
 - What runs out first for a viewer:
@@ -52,17 +55,22 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs gap (uploads):** the file-uploads page gives no size limit and doesn't say how long `retention=temporary` uploads are kept. The app caps files at 50 MB; no rejection seen for a 4.7 KB PNG.
 - Estimate for image-to-video works with a placeholder image URL (`https://example.com/...`): $0.10, so the estimate doesn't fetch the image.
 - **Docs gap (DELETE):** the docs say `DELETE /requests/{id}` returns 200 `{"status":"deleted"}` even when already deleted, but don't cover unknown IDs. A made-up ID returns `404 {"detail":"Not found"}`. The app treats 404 as "already gone". (The documented 409 for running requests wasn't tested, because it would need a paid running job.)
+- **API/MCP mismatch (models):** `minimax/h3-lite/*` works on the API but is missing from the MCP's video list (72 entries, 15 Dec 2026). The MCP has `minimax_h3` (2K only), `minimax_h3_max` (5 s minimum) and `minimax_hailuo`. Model IDs also differ in style: `minimax/h3-lite/text-to-video` on the API, `minimax_h3_max` on the MCP.
+- **MCP note:** `models_explore` list for video returns about 108,000 characters, too big for one Claude Code tool result; `search` is the practical way to find a model.
 - **Docs gap:** no balance endpoint is documented, so the app can't show the remaining USD balance.
 
 ## API vs MCP
 
 | | API (in the app) | MCP (Claude Code) |
 |---|---|---|
-| Setup time | | |
-| Time to first video | | |
-| Tool calls / requests to finish one video | | |
-| Paid with | USD balance | Plan credits |
-| Problems | | |
+| Setup time | Not timed separately. First API video came 5 min into step 3, with the key already in place | Not timed. Added and signed in by hand, after 21:0x and before 21:22 |
+| Time to first video | 79 s (script), 161 s (app) | None made: H3 Lite isn't available |
+| Tool calls / requests to finish one video | 1 submit + repeated status polls (plus 1 free estimate) | Unknown. Nothing was submitted |
+| Paid with | USD balance: $0.10 per 4 s 480P video | Plan credits: 0 used (280 before and after) |
+| Same model available? | Yes, `minimax/h3-lite/text-to-video` | No. Closest: `minimax_h3_max`, 5 s minimum, quoted at 7.5 credits for 5 s at 480p |
+| Problems | Docs mismatches listed above | `unknown model "minimax_h3_lite"` |
+
+So far this compares setup and model coverage only. Speed and cost per video can't be compared until one MCP video is made.
 
 ## 8. Surprises
 

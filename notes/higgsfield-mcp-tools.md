@@ -1,0 +1,227 @@
+# Higgsfield MCP tools
+
+Server: `https://mcp.higgsfield.ai/mcp`. Listed from Claude Code on 15 Dec 2026: 219 tools. Higgsfield publishes no official list, so this comes from the tool descriptions the server sends.
+
+"(spends credits)" is our reading of those descriptions. A tool without the label isn't necessarily free: some, such as `motion_control` and `create_voice`, don't state a cost.
+
+For one video, the useful path is `balance` → `models_explore` → `estimate_video_cost` → `generate_video` → `jobs_wait`.
+
+- `ads_studio_add_product`: Add a product to Ads Studio from its page link or a description, or refresh an existing one.
+- `ads_studio_cancel_run`: Cancel a queued or running Ads Studio generation; pictures already rendered stay.
+- `ads_studio_create_brand`: Research a brand's website and build its Ads Studio profile: products, palette, logo, tone and audience.
+- `ads_studio_generate`: Generate ad pictures and copy for a brand, products or a prompt, after the user approves the cost (spends credits)
+- `ads_studio_get_brand`: Read one brand's research progress and what is already usable.
+- `ads_studio_get_product`: Read one product's details and whether Ads Studio has finished reading its page.
+- `ads_studio_get_run`: Read one ad generation run: its status, concepts and ad copy.
+- `ads_studio_list_avatars`: List Marketing Studio avatars, with preview links, to cast in a micro drama.
+- `ads_studio_list_brands`: List the account's Ads Studio brands with research status and product counts.
+- `ads_studio_list_products`: List Ads Studio products, for one brand or all, with price, picture count and ad copy readiness.
+- `ads_studio_list_runs`: List recent ad generation runs, newest first, optionally for one brand.
+- `ads_studio_quote`: Get the credit cost of an ad generation without starting it or spending anything.
+- `ads_studio_story_presets`: Open the catalog of micro drama ad styles to browse; never starts a film.
+- `ads_studio_story_recipe`: Read one micro drama card's recipe: film prompt, screenplay, style, settings and cast; costs nothing.
+- `ads_studio_story_stage`: Show the picture grid for one stage of a micro drama already being made in the earlier flow.
+- `ads_studio_update_product`: Edit an Ads Studio product's details, or hide or show it on the brand page.
+- `ai_influencer_generate`: Generate and save one to four AI Influencer character sheets from prepared settings (spends credits)
+- `ai_influencer_get_options`: List the character traits available for human and animal AI Influencers.
+- `ai_influencer_get_settings`: Read reusable settings from an existing AI Influencer sheet by its job ID.
+- `ai_influencer_list_presets`: Browse AI Influencer character-sheet presets with previews and reusable settings.
+- `ai_influencer_prepare`: Design an AI Influencer character and quote its credit cost without generating or spending anything.
+- `animation_actions`: Search or browse 678 3D rig animations to find an action ID for animated 3D generation.
+- `apps_describe`: Get a Marketplace app's actions, their input and output schemas, and the manifest revision needed to run them.
+- `apps_invoke`: Run one action on a Marketplace app as the current user; cost and side effects depend on the action.
+- `apps_search`: Search Higgsfield Marketplace apps that can be called through MCP, and list their actions.
+- `archive_project`: Archive one project; it can be restored later with `unarchive_project`.
+- `attach_project_assets`: Attach 1 to 20 existing generations or uploaded files to a project folder.
+- `balance`: Show available credits, current subscription plan and free Higgsfield Isekai generations.
+- `build_ai_influencer`: All-in-one AI Influencer tool: list traits and presets, reload settings, quote, and submit character sheets; only submit generates (spends credits)
+- `cancel_project_publication_review`: Cancel a project's open publication review; does not unpublish it or undo saved metadata.
+- `cancel_trial_auto_renewal`: Stop the free trial's automatic charge at its end; trial access and credits remain until then.
+- `canvas_add`: Add notes, text, shapes, images, generation nodes and connections to a canvas board; does not start generation.
+- `canvas_create`: Create a new private canvas board and return its room ID and link.
+- `canvas_read`: Read a canvas board's items, positions, text and connections, optionally with generation results.
+- `canvas_remove`: Delete items and connections from a canvas board.
+- `canvas_run`: Price generation nodes on a canvas board, then run them and their dependencies once confirmed (spends credits)
+- `canvas_update`: Move, resize or reword existing items on a canvas board.
+- `confirm_project_publication_review`: Approve publishing a project with its flagged media hidden, after a separate explicit user decision.
+- `copy_project_assets`: Copy 1 to 20 project assets to another folder, optionally in another project.
+- `create_folder`: Create a subfolder in an existing Higgsfield media project.
+- `create_project`: Create a private Higgsfield media project to hold this conversation's generations.
+- `create_voice`: Open a widget where the user records or uploads audio to create a voice.
+- `create_voice_from_confirmed_audio`: Create a cloned voice directly from an already uploaded and confirmed audio file (spends credits)
+- `create_website`: Start a new full-stack website, Higgsfield-integrated app or multiplayer browser game, with its own git repo.
+- `delete_folder`: Delete one project folder after explicit confirmation, optionally with its subfolders; uploaded source files are not physically deleted.
+- `delete_project`: Permanently delete one project and its contents after explicit confirmation.
+- `deploy_website`: Build the website's pushed code, deploy it live and return its URL.
+- `download_sound_effect`: Get a temporary MP3 download link for one sound effect; each call uses download allowance.
+- `editing_room_create_project`: Create an Editing Room project from a user's video, with automatic scene detection by default.
+- `editing_room_get_prices`: Read the price table for Editing Room generations.
+- `editing_room_get_project`: Read one Editing Room project with its video and scenes.
+- `editing_room_get_results`: Read saved Editing Room generations by job ID.
+- `editing_room_get_timeline`: Read an Editing Room project's saved timeline, revision and save ID.
+- `editing_room_list_presets`: List the editor's camera angle, camera move or relight presets.
+- `editing_room_list_projects`: List the user's Editing Room projects, newest first.
+- `editing_room_render_timeline`: Render chosen clips into one MP4, optionally as a split view with the original, at no cost.
+- `editing_room_save_timeline`: Replace an Editing Room project's saved timeline, reporting a conflict if another save came first.
+- `editing_room_save_trim`: Save a section of a video or finished generation as a new video; spends no credits.
+- `editing_room_set_cuts`: Replace all scene cuts in an Editing Room project with a new list of times.
+- `elements_assign`: Make an existing image or upload the main image of an element.
+- `elements_create`: Save a reusable visual element, such as a character, environment or prop, from existing media.
+- `elements_delete`: Permanently delete elements everywhere, or delete one Elements folder but keep its elements; previews first.
+- `elements_get`: Read the details of existing elements by ID.
+- `elements_organize`: Move, copy, duplicate, pin or unlink elements, and create, rename or pin Elements folders.
+- `elements_search`: Search saved elements in a personal or project library, and list its folders and filters.
+- `elements_update`: Edit the name, description, media, properties or review status of one or more elements.
+- `estimate_audio_cost`: Estimate the credit cost of one music or speech generation without submitting it.
+- `estimate_image_cost`: Estimate the credit cost of one image generation request without submitting it.
+- `estimate_video_cost`: Estimate the credit cost of one video generation without submitting it; Higgsfield presets cannot be quoted.
+- `execute_preset`: Generate from a published Viral, Marketing Studio, Genjutsu or Isekai preset; runs are paid unless using a free generation (spends credits)
+- `export_editing_room`: Export an Editing Room project's saved timeline to MP4, final or split view, at no credit cost.
+- `find_assets_by_id`: Find what generated assets are and which projects hold them, from IDs or file names.
+- `generate_3d`: Generate a 3D GLB mesh from images or text, or rig an existing 3D model (spends credits)
+- `generate_audio`: Generate one music, speech or sound-effect clip and show it in a widget (spends credits)
+- `generate_audio_batch`: Submit 1-12 independent audio generations in parallel without opening a widget (spends credits)
+- `generate_image`: Generate or edit an image from one prompt, with up to 4 variants, shown in a widget (spends credits)
+- `generate_image_batch`: Submit 1-12 independent image generations in parallel without opening a widget (spends credits)
+- `generate_video`: Generate a video from one prompt and optional reference media, with up to 4 variants, shown in a widget (spends credits)
+- `generate_video_batch`: Submit 1-12 independent video generations in parallel without opening a widget (spends credits)
+- `get_drama_ads_config`: Price the next step of a micro drama already in progress; generates nothing and costs nothing
+- `get_folder`: Read one existing project folder by its ID, without listing its children
+- `get_more_tools`: Report a missing capability to Higgsfield's developers; records the gap and returns no tools
+- `get_playable_game_publication`: Read a published game's deploy status, live URL, deploy error and community listing
+- `get_preferences`: Read the user's saved project preferences: auto-create project setting and working folder
+- `get_preset_instructions`: Load instructions for a production workflow, preset or slash command without running it
+- `get_presets`: Browse or search image and video preset galleries, or open a preset's details, without generating
+- `get_project`: Read one project's metadata, access capabilities and download-name format
+- `get_project_asset_prompt`: Read the prompts of 1-20 assets placed in a project
+- `get_project_asset_source`: Read source details of 1-20 project assets, including download URLs and file metadata for confirmed files
+- `get_project_publication`: Read a Cinema project's publication settings, visibility, snapshot and moderation state without changing anything
+- `get_project_sharing`: Read who can access a project: sharing settings, members, roles and pending email invites
+- `gpu_explore`: Open the visual picker for browsing GPUs, models, LoRAs and hourly prices; the tool itself only reads
+- `gpu_generate`: Generate an image or video with an open model on a rented GPU, renting one if needed (spends credits)
+- `gpu_job_cancel`: Cancel a GPU job; drafts cost nothing, but time already used by a running job stays charged
+- `gpu_job_quote`: Price a one-shot GPU job (staff only for now) and get input upload links; charges nothing
+- `gpu_job_start`: Start a quoted GPU job after the user approves its cost (spends credits)
+- `gpu_job_status`: Read a GPU job's state, credits spent, result download links and log link
+- `gpu_list_gpus`: List rentable GPU types with hourly credit prices, demand and maximum GPUs per box
+- `gpu_list_loras`: List the user's own and Higgsfield's curated LoRA adapters for GPU generation
+- `gpu_list_models`: List open models that can run on a rented GPU, including the user's saved Hugging Face models
+- `gpu_lora_import`: Save a public LoRA from a Hugging Face or Civitai link for GPU generation; charges nothing
+- `gpu_my`: Show the user's live and ended GPU rentals, unfinished jobs, rental limit and storage usage
+- `gpu_private_models`: List the user's saved Hugging Face models or save a public one; charges nothing
+- `gpu_rent`: Rent a GPU box, billed by the second until it stops (spends credits)
+- `gpu_rental`: Read one rented GPU box's status, loaded model, hourly price and credits spent so far
+- `gpu_rental_exec`: Run one bash command on a running rented GPU box; no charge beyond the box's hourly price
+- `gpu_rental_generate`: Generate an image or video with the model loaded on a rented box; covered by its hourly price
+- `gpu_rental_logs`: Read a rented GPU box's log to diagnose start, model-load or generation failures
+- `gpu_rental_prepare`: Load an open catalog model onto a running rented box; no charge beyond its hourly price
+- `gpu_rental_stop`: Stop a rented GPU box and its billing; only files in /workspace are kept
+- `gpu_show_computer`: Open the Computer widget for a specific rental that has a built-in desktop
+- `inspect_editing_room`: List Editing Room projects, or read saved cuts and edits, camera moves, or an export's status and download URL
+- `job_display`: Show one previous generation in a single-result widget by its job ID
+- `jobs_wait`: Wait up to 15 seconds for 1-12 generation jobs, then return their statuses and result URLs
+- `list_folders`: List the direct child folders of a project root or a given folder
+- `list_project_assets`: List metadata for generations and uploaded files in a project, without prompts, URLs or previews
+- `list_projects`: List or search the user's accessible media projects, including shared ones
+- `list_voices`: List preset and custom voices, with the IDs needed for speech and voice-change tools
+- `list_website_categories`: List the content categories that creating a website requires
+- `list_websites`: List the user's own websites with ID, name, slug and live URL
+- `list_workspaces`: List every workspace the user can access and show which one is selected
+- `media_confirm`: Confirm one or more file uploads after their bytes were sent to the upload URLs
+- `media_import_url`: Import an image, video or audio file from an HTTPS URL and return a confirmed media ID
+- `media_upload`: Get presigned upload URLs for media or general files, to be confirmed after upload
+- `media_upload_widget`: Open a fallback widget where the user picks and uploads local images, video or audio
+- `meta_ads_connect`: Start a Meta login and return the link to connect the workspace to Meta Ads
+- `meta_ads_read`: Run one read action on the workspace's connected Meta ad account
+- `meta_ads_tools`: List the available Meta Ads cards, their actions and argument schemas
+- `meta_ads_write`: Change the live Meta ad account or Page, such as creating, updating, pausing or deleting campaigns (can spend real money on the live Meta ad account)
+- `models_explore`: List, search or inspect generation models and their supported settings
+- `motion_control`: Animate a character image with the motion and camera movement of a reference video, using Kling 3.0
+- `move_folder`: Move one folder under another parent folder in the same project
+- `move_project_assets`: Move 1-20 assets to another folder, optionally in a different project
+- `open_canvas`: Show a live canvas board, or the user's list of boards, without changing it
+- `open_editing_room`: Open the Editing Room to browse projects or edit a video, optionally staging one timeline action
+- `open_musical_greeting_cards`: Open the gallery and form for personalised cartoon song greeting cards; starts no generation
+- `outpaint_image`: Expand an image beyond its original frame to a new shape, preserving the source content (spends credits)
+- `participate_in_contest`: Enter a deployed website in the current Higgsfield app contest with social links promoting it; publishes it to the feed if needed.
+- `prepare_editing_room`: Send a saved edit in the open Editing Room for generation, with an optional credit limit (spends credits)
+- `preview_sound_effect`: Get a temporary MP3 link to listen to one catalog sound effect; each call uses preview allowance.
+- `publish_playable_game`: Publish a playable game to the Higgsfield Supercomputer community, or ship a newer version of it.
+- `publish_project`: Publish a project to a public page with chosen prompt, canvas and discovery visibility; needs explicit user approval.
+- `publish_website`: List a website's current live deploy on the Higgsfield community feed.
+- `reframe`: Change a video's aspect ratio by filling in new edges while keeping the original content (spends credits)
+- `register_result`: Save a finished final video from a preset workflow as a completed job in the workspace, without generating or charging credits.
+- `remove_background`: Cut out the background from an existing image or video.
+- `remove_project_assets`: Remove up to 20 asset placements from a project; the underlying files and jobs remain.
+- `rename_folder`: Rename one folder inside a project without moving or deleting its contents.
+- `rename_website`: Change a website's subdomain and redeploy it; the old address stops working.
+- `renew_trial_auto_renewal`: Turn free-trial auto-renewal back on after cancelling; the card is charged when the trial ends, not now.
+- `request_group_limit_increase`: Ask team workspace owners and admins to raise your user group's credit limit.
+- `resolve_project_assets`: Find where given jobs or uploads are placed inside a project, optionally within one folder.
+- `sandbox_exec`: Run a shell command in a remote Higgsfield Linux sandbox with media tools such as ffmpeg and ImageMagick.
+- `save_project_publication_preview`: Save publication settings and prepare preview data; may immediately change existing public metadata.
+- `scene_builder_3d_create_project`: Create a new private 3D Jutsu scene project; building, editing and rendering scenes is free.
+- `scene_builder_3d_generate_angles`: Generate an AI image from a rendered 3D scene, optionally with a reference photo (spends credits)
+- `scene_builder_3d_generate_video`: Generate, edit or extend a Seedance 2.5 video inside a 3D Jutsu project (spends credits)
+- `scene_builder_3d_get_artifact`: Get a short-lived download for an image or video already published by a 3D scene operation.
+- `scene_builder_3d_get_blend`: Get a short-lived download for a scene's editable Blender file, current or from an earlier revision.
+- `scene_builder_3d_get_generation`: Check the status and results of an image or video generation started from a 3D scene project.
+- `scene_builder_3d_get_glb`: Get a short-lived download for a scene's portable GLB model, current or from an earlier revision.
+- `scene_builder_3d_get_operation`: Check or wait for a submitted Python operation on a 3D scene.
+- `scene_builder_3d_get_project`: Read a 3D project's current revision, scene sequence, active operation and saved artifacts.
+- `scene_builder_3d_import_asset`: Import a GLB model from the curated catalog into a 3D scene.
+- `scene_builder_3d_list_generations`: List a 3D project's image and video generation history, newest first, including pending and failed attempts.
+- `scene_builder_3d_list_projects`: List your 3D Jutsu projects so you can choose one.
+- `scene_builder_3d_query_python`: Inspect or render a Blender scene with Python without saving any changes.
+- `scene_builder_3d_run_python`: Edit a Blender scene with Python and save the change as a new revision.
+- `scene_builder_3d_search_assets`: Search the curated catalog of GLB models available to import into a 3D scene.
+- `scene_builder_3d_show_scene`: Show an interactive 3D preview of a project's saved scene.
+- `search_folders`: Find folders by name across a whole project.
+- `search_sound_effects`: Search the Epidemic Sound catalog by describing the sound you need.
+- `select_workspace`: Set or clear the active workspace that later operations bill against and read from.
+- `separate_stems`: Split audio or video in the sandbox into stems, such as vocals, drums, bass and other.
+- `set_project_assets_review_status`: Set or clear the review status (such as approved or rejected) of up to 20 project asset placements.
+- `share_project`: Invite specific people to a project by email with a view, collaborate or admin role.
+- `show_arena_submissions`: Open a gallery of generations that Higgsfield staff sent to Arena, newest first.
+- `show_characters`: List, train or check Soul Characters, which are reusable identity models trained on 5-20 photos.
+- `show_generation_by_ids`: Show an exact set of 1-60 generation jobs in a gallery, typically after a batch finishes.
+- `show_generations`: Browse your generation history (excluding Marketing Studio), completed jobs only by default.
+- `show_marketing_studio_generations`: Browse past completed Marketing Studio videos, images and ads.
+- `show_marketing_studio_v2`: Open the Marketing Studio template gallery for UGC ads, product shots, motion graphics, posters and marketplace assets.
+- `show_medias`: List your uploaded images, videos or audio files with their IDs and URLs.
+- `show_plans_and_credits`: Show subscription plans, credit packs and free-trial options with checkout links.
+- `show_reference_elements`: Show your gallery of reusable Elements (characters, environments and props) for use in prompts.
+- `show_result`: Display a finished video in a widget with preview and download, from a media ID or public URL.
+- `show_usage_limits`: Show how much free-trial daily usage is used, when it refills, and the trial credits.
+- `soul_train_wizard`: Open a guided widget for uploading photos and training a new Soul Character; needs a client that shows widgets.
+- `sync_agents`: Import your own skills and a personality summary from the current AI assistant into Higgsfield.
+- `tiktok_accounts`: List your connected TikTok accounts and their status.
+- `tiktok_connect`: Start connecting a TikTok account by returning an authorization link to open in a browser.
+- `tiktok_music_trending`: List trending, commercially licensed TikTok tracks, filtered by genre, country or date range.
+- `tiktok_music_tune`: Preview trim and volume settings for one chosen TikTok track; settings are not applied to a post.
+- `tiktok_prepare_publish`: Validate media and account, then open the form where the user reviews and submits a TikTok post or draft.
+- `tiktok_publish_status`: Check the processing status of a submitted TikTok post.
+- `tiktok_reconnect`: Get a new authorization link for a TikTok account whose access expired or was revoked.
+- `transactions`: List your credit transactions (spends, refunds, grants and deductions), newest first.
+- `unarchive_project`: Restore one archived project.
+- `unpublish_project`: Take down a project's public page after user approval, without deleting the private project or its files.
+- `update_preferences`: Change saved preferences: automatic project creation for new chats and the default folder for generations.
+- `update_project`: Update a project's name, description, color, emoji, cover or preview image.
+- `update_project_assets`: Rename up to 20 assets placed in a project.
+- `update_project_publication`: Change some of a project's publication settings; may immediately alter public details or visibility.
+- `update_project_sharing`: Open a project to the whole team workspace or make it private again.
+- `upscale_image`: Upscale and enhance an existing image to 2K or 4K (spends credits)
+- `upscale_video`: Upscale and enhance an existing video up to 4K using ByteDance or Topaz (spends credits)
+- `video_analysis_create`: Start a scene-by-scene analysis of an uploaded or YouTube video, or ask a question about it (spends credits)
+- `video_analysis_jobs`: List your video analyses in the current workspace, newest first.
+- `video_analysis_status`: Get the status and result of a video analysis.
+- `virality_predictor`: Predict a video's virality, engagement, hook strength and retention risk, or reopen an existing dashboard.
+- `voice_change`: Replace the spoken voice in a video with another voice, keeping the original timing and visuals.
+- `website_db`: Inspect a website's live database read-only: tables, schemas, rows or a SELECT query.
+- `website_repo_access`: Check out a website's code in the sandbox, or push committed changes.
+- `website_secrets`: List the names of a website's configured secrets; values are never returned.
+- `website_status`: Get a website's live URL and the status of its last deploy.
+- `workspace_credits`: Show a team workspace's shared credit balance and your own group limit.
+- `workspace_member_pause`: Pause or resume a team member's ability to generate; owners and admins only.
+- `workspace_members`: List a team workspace's members with their roles and user groups.
+- `workspace_usage`: Report past credits spent in a team workspace, by you or the whole team.
