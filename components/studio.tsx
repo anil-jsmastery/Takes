@@ -14,12 +14,11 @@ import { ESTIMATE_PLACEHOLDER, usePendingFiles } from "@/hooks/use-pending-files
 import { useTakePoll } from "@/hooks/use-take-poll";
 import { onFill } from "@/lib/form-bridge";
 import { buildBody, initialValues, type FormValues } from "@/lib/json-schema";
+import { DEFAULT_MODEL } from "@/lib/kinds";
 import { isVideoField, mapPending } from "@/lib/media";
 import { isDone } from "@/lib/status";
 import type { ModelInfo } from "@/lib/model-types";
 import type { TakeJson } from "@/lib/take-json";
-
-const DEFAULT_MODEL = "minimax-h3-lite-t2v"; // the cheapest model
 
 type Props = { models: ModelInfo[]; initialTake: TakeJson | null; finishedTakes: FinishedTake[] };
 
@@ -61,7 +60,7 @@ export function Studio({ models, initialTake, finishedTakes }: Props) {
         }
         const videoFieldOf = (m: ModelInfo) => Object.entries(m.schema.properties ?? {}).find(([n, p]) => isVideoField(n, p));
         const current = models.find((m) => m.slug === slugRef.current);
-        const target = current && videoFieldOf(current) ? current : models.find((m) => videoFieldOf(m));
+        const target = current && videoFieldOf(current) ? current : models.find((m) => m.kind === "video-edit" && !m.access && videoFieldOf(m));
         if (!target) return toast.error("No model in models/ takes a video input yet. Add an extend or edit model with /add-model.");
         const [field] = videoFieldOf(target)!;
         setSlug(target.slug);

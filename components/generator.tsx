@@ -12,25 +12,28 @@ import { Player } from "@/components/player";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { VersionsStrip } from "@/components/versions-strip";
+import { VIDEO_ON_TOP, VideoOnTop } from "@/components/video-on-top";
 import { ESTIMATE_PLACEHOLDER, usePendingFiles } from "@/hooks/use-pending-files";
 import { useTakePoll } from "@/hooks/use-take-poll";
 import { hasVideo } from "@/lib/edit-source";
-import { buildBody, initialValues, isMediaField, requiredFields, type FormValues } from "@/lib/json-schema";
-import { mapPending, videoFieldOf } from "@/lib/media";
+import { generatorFields } from "@/lib/form-fields";
+import { buildBody, initialValues, type FormValues } from "@/lib/json-schema";
+import { DEFAULT_MODEL } from "@/lib/kinds";
+import { isVideoField, mapPending, videoFieldOf } from "@/lib/media";
 import type { PricedModel } from "@/lib/model-types";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
 type Props = {
-  models: PricedModel[]; // "Create" models, cheapest first
-  editModels: PricedModel[]; // "Edit this video" models, cheapest first
+  models: PricedModel[]; // "Create" models, in menu order
+  editModels: PricedModel[]; // "Edit this video" models, in menu order
   initialVersions: TakeJson[]; // the take in ?take=<id> with its original and edits
   initialTakeId: string | null;
 };
 
 /** The landing page's one panel: the video and its versions on top, and one form that makes or edits it. */
 export function Generator({ models, editModels, initialVersions, initialTakeId }: Props) {
-  const start = models.find((m) => m.kind === "text-to-video" && m.usdFrom !== null) ?? models[0];
+  const start = models.find((m) => m.slug === DEFAULT_MODEL) ?? models[0];
   const [slug, setSlug] = useState(start?.slug);
   const [createSlug, setCreateSlug] = useState(start?.slug); // the Create model to go back to after editing
   const [settings, setSettings] = useState<Record<string, FormValues>>({}); // what was changed, per model
@@ -63,9 +66,16 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
   const setPrompt = editing ? setEditPrompt : setCreatePrompt;
 
   const values: FormValues = { ...(settings[model.slug] ?? initialValues(model.schema, model.cheap)), prompt };
-  // The server finds the edited take from this URL, and refuses videos that weren't made here.
-  if (videoField) values[videoField] = videoField.endsWith("_urls") ? source && [source.resultUrl] : source?.resultUrl;
-  const body = buildBody(model.schema, values);
+  // Every video input is the video on top: always for an edit, and when switched on for other models.
+  // The server finds the take from this URL, and refuses videos that weren't made here.
+  const videoFields = Object.entries(model.schema.properties ?? {}).flatMap(([name, prop]) => (isVideoField(name, prop) ? [name] : []));
+  const filled: FormValues = { ...values };
+  for (const name of videoFields) {
+    const url = name === videoField || (!editing && values[name] === VIDEO_ON_TOP) ? source?.resultUrl : undefined;
+    filled[name] = url && name.endsWith("_urls") ? [url] : url;
+  }
+  const withoutVideos = (v: FormValues) => Object.fromEntries(Object.entries(v).filter(([name]) => !videoFields.includes(name)));
+  const body = buildBody(model.schema, filled);
 
   const changeSettings = (change: FormValues) =>
     setSettings((prev) => ({ ...prev, [model.slug]: { ...(prev[model.slug] ?? initialValues(model.schema, model.cheap)), ...change } }));
@@ -95,43 +105,49 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     startTransition(async () => {
       const finalBody = await uploadPending(body);
       if (!finalBody) return;
-      changeSettings(finalBody); // keep the uploaded URLs, so a second try doesn't upload again
+      // Keep the uploaded URLs, so a second try doesn't upload again. Video fields keep following the video on top.
+      changeSettings(withoutVideos(finalBody));
       const result = await createTake(model!.slug, finalBody, idempotencyKey);
       if ("error" in result) return void toast.error(result.error);
       if (editing) setSentEditId(result.take.id);
-      show(result.take.id, editing ? [...versions, result.take] : [result.take]);
+      show(result.take.id, result.take.parentId ? [...versions, result.take] : [result.take]);
     });
   }
 
   // Needed media (such as a first frame) sits next to the prompt; everything else is under "More settings".
-  const { always, either } = requiredFields(model.schema);
-  const otherFields = Object.entries(model.schema.properties ?? {})
-    .filter(([name, prop]) => name !== "prompt" && name !== videoField && prop.const === undefined)
-    .map(([name]) => name);
-  const mainFields = otherFields.filter((n) => isMediaField(n) && (always.has(n) || either.has(n)));
-  const moreFields = otherFields.filter((n) => !mainFields.includes(n));
+  const { main: mainFields, more: moreFields } = generatorFields(model, filled);
 
   const fields = (only: string[]) => (
     <ModelForm
       key={model.slug}
       model={model}
-      values={values}
-      onChange={changeSettings}
+      values={filled}
+      onChange={(next) => changeSettings(withoutVideos(next))}
       disabled={pending}
       only={only}
       jsonEditor={false}
-      renderMedia={(name, prop) => (
-        <MediaPicker
-          name={name}
-          prop={prop}
-          value={values[name]}
-          onChange={(v) => changeSettings({ [name]: v })}
-          addFile={addFile}
-          pendingFiles={files}
-          finishedTakes={[]}
-          disabled={pending}
-        />
-      )}
+      renderMedia={(name, prop) =>
+        videoFields.includes(name) ? (
+          <VideoOnTop
+            name={name}
+            on={values[name] === VIDEO_ON_TOP}
+            onChange={(on) => changeSettings({ [name]: on ? VIDEO_ON_TOP : undefined })}
+            source={source}
+            disabled={pending}
+          />
+        ) : (
+          <MediaPicker
+            name={name}
+            prop={prop}
+            value={values[name]}
+            onChange={(v) => changeSettings({ [name]: v })}
+            addFile={addFile}
+            pendingFiles={files}
+            finishedTakes={[]}
+            disabled={pending}
+          />
+        )
+      }
     />
   );
 
@@ -166,7 +182,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         <Textarea
           id="prompt"
           rows={4}
-          placeholder={editing ? "Describe the change, e.g. make it snow" : "Describe your video"}
+          placeholder={promptHint(editing, model.kind)}
           value={prompt}
           maxLength={model.schema.properties?.prompt?.maxLength}
           onChange={(e) => setPrompt(e.target.value)}
@@ -190,4 +206,9 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
       />
     </div>
   );
+}
+
+function promptHint(editing: boolean, kind: string) {
+  if (kind === "video-extend") return "Describe what happens next";
+  return editing ? "Describe the change, e.g. make it snow" : "Describe your video";
 }

@@ -9,7 +9,9 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
-    "hf:smoke": "node --env-file-if-exists=.env.local --import tsx scripts/hf-smoke.ts"
+    "hf:smoke": "node --env-file-if-exists=.env.local --import tsx scripts/hf-smoke.ts",
+    "models:sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-models.ts",
+    "models:check": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/check-models.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

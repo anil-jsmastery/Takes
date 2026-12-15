@@ -1,0 +1,56 @@
+{
+  "path": "alibaba/happy-horse/text-to-video",
+  "label": "Happy Horse 1.0",
+  "kind": "text-to-video",
+  "docs": "docs/higgsfield/alibaba-happy-horse-text-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Happy Horse",
+    "required": [
+      "prompt"
+    ],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "maximum": 2147483646,
+        "minimum": 1
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "title": "Duration",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 3
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "default": "720p"
+      },
+      "aspect_ratio": {
+        "enum": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "type": "string",
+        "title": "Aspect Ratio",
+        "default": "16:9"
+      }
+    }
+  },
+  "cheap": {
+    "duration": 3,
+    "resolution": "720p"
+  }
+}

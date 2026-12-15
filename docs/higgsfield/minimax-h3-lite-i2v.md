@@ -542,7 +542,3 @@ The total price is output duration × the rate for the selected resolution. A 5-
 
 - [Model page](https://console.higgsfield.ai/models/minimax/h3-lite/image-to-video)
 - [This LLM-readable document](https://dash.higgsfield.ai/models/minimax/h3-lite/image-to-video/llms.txt)
-
-## Documentation Index
-
-- [Complete Higgsfield documentation](https://docs.higgsfield.ai/docs/llms.txt)

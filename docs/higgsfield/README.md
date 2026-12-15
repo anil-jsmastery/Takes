@@ -2,31 +2,10 @@
 
 Takes works with any Higgsfield **video** model. Claude Code turns each page saved here into a model file in `models/`. The form then builds itself from that model's fields, and unknown fields are rejected by Higgsfield with a 422.
 
-**To save a page:** open the model in the Higgsfield console, click **"Copy for agent"**, and paste the text into a file here.
+**All pages are fetched by a script:** `npm run models:sync` saves the page of every model in `notes/api-vs-mcp/api-models.md` here, and writes its file in `models/`. Run it again to get the newest pages. Don't edit the pages by hand, because the next sync overwrites them.
 
-**To add a model later:** save its page here, then run `/add-model docs/higgsfield/<file>.md` in Claude Code.
+**To add a model later:** add a row with its path to the table in `notes/api-vs-mcp/api-models.md`, then run the sync.
 
-## Starter set (save these before step 4)
-
-| File | Model path | Kind |
-|---|---|---|
-| `minimax-h3-lite-t2v.md` | `minimax/h3-lite/text-to-video` | text → video (cheapest) |
-| `seedance-2-5-t2v.md` | `bytedance/seedance-2.5/text-to-video` | text → video (best) |
-| `seedance-2-5-i2v.md` | `bytedance/seedance-2.5/image-to-video` | image → video |
-
-## Good next ones (any time)
-
-Check each model's exact path in the console.
-
-| Model | Kind |
-|---|---|
-| Happy Wan video-edit (`alibaba/happy-wan/video-edit`), save as `happy-wan-edit.md` | edit a finished take, cheapest edit model |
-| Seedance 2.5 video-extend | extend a finished take |
-| Seedance 2.5 video-edit | edit a finished take |
-| Seedance 2.5 reference-to-video | keep a subject consistent from reference images |
-| Kling 4.5 Preview | long clips, up to about 45 s |
-| Happy Wan | long clips with sound, up to about 45 s |
-| Genjutsu motion transfer | copy motion from one video onto another subject |
-| Cinema Studio 4.0 | cinematic shots |
+The file name is the model path with dashes. The five pages saved before the script keep their short names, such as `minimax-h3-lite-t2v.md`.
 
 The Seedance 2.5 pages are also public, at `https://docs.higgsfield.ai/docs/models/seedance-2-5/<text-to-video|image-to-video|reference-to-video|video-edit|video-extend>.md`.

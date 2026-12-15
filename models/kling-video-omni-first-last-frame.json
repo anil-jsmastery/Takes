@@ -1,0 +1,67 @@
+{
+  "path": "kling-video/omni/first-last-frame",
+  "label": "Kling Omni",
+  "kind": "first-last-frame",
+  "docs": "docs/higgsfield/kling-video-omni-first-last-frame.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling Omni Playground",
+    "required": [
+      "prompt",
+      "first_frame_url"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "std",
+          "pro"
+        ],
+        "type": "string",
+        "default": "pro"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "enum": [
+          5,
+          10
+        ],
+        "type": "integer",
+        "title": "Duration",
+        "default": 5
+      },
+      "aspect_ratio": {
+        "enum": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "type": "string",
+        "default": "16:9"
+      },
+      "last_frame_url": {
+        "type": "string",
+        "title": "Last frame URL",
+        "format": "uri"
+      },
+      "first_frame_url": {
+        "type": "string",
+        "title": "First frame URL",
+        "format": "uri"
+      }
+    }
+  },
+  "cheap": {
+    "duration": 5,
+    "mode": "std"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "std": 0.0632,
+      "pro": 0.0837
+    }
+  }
+}

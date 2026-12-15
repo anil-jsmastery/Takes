@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ListField } from "@/components/list-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -25,7 +26,7 @@ type Props = {
 /** Builds the form from the model's JSON schema. No field is hard-coded. */
 export function ModelForm({ model, values, onChange, disabled, renderMedia, only, jsonEditor = true }: Props) {
   const [advanced, setAdvanced] = useState(false);
-  const { always, either } = requiredFields(model.schema);
+  const { always, either } = requiredFields(model.schema, values);
   const fields = Object.entries(model.schema.properties ?? {}).filter(([name, prop]) => prop.const === undefined && (!only || only.includes(name)));
   const set = (name: string, value: unknown) => onChange({ ...values, [name]: value });
 
@@ -45,6 +46,7 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, only
             key={`${model.slug}-${name}`}
             name={name}
             prop={prop}
+            choices={model.choices?.[name]}
             mark={always.has(name) ? "required" : either.has(name) ? "one-of" : null}
             value={values[name]}
             onChange={(v) => set(name, v)}
@@ -55,7 +57,7 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, only
       )}
 
       {!advanced && fields.some(([name]) => either.has(name)) && (
-        <p className="text-xs text-muted-foreground">† Fill at least one of: {[...either].join(", ")}</p>
+        <p className="text-xs text-muted-foreground">† Fill at least one of: {fields.map(([name]) => name).filter((name) => either.has(name)).join(", ")}</p>
       )}
 
       {jsonEditor && (
@@ -69,8 +71,11 @@ export function ModelForm({ model, values, onChange, disabled, renderMedia, only
 }
 
 type FieldProps = {
+  id?: string;
   name: string;
   prop: JsonSchema;
+  /** Names for the values of an ID field, e.g. the styles of a restyle model. */
+  choices?: { value: string; label: string }[];
   mark: "required" | "one-of" | null;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -78,8 +83,7 @@ type FieldProps = {
   renderMedia?: Props["renderMedia"];
 };
 
-function Field({ name, prop, mark, value, onChange, disabled, renderMedia }: FieldProps) {
-  const id = `field-${name}`;
+function Field({ name, id = `field-${name}`, prop, choices, mark, value, onChange, disabled, renderMedia }: FieldProps) {
   const type = Array.isArray(prop.type) ? prop.type[0] : prop.type;
   const label = (
     <Label htmlFor={id} className="flex items-baseline gap-1">
@@ -91,6 +95,7 @@ function Field({ name, prop, mark, value, onChange, disabled, renderMedia }: Fie
   );
   const help = prop.description && <p className="text-xs text-muted-foreground">{prop.description}</p>;
 
+  const options = choices ?? prop.enum?.map((o) => ({ value: o, label: String(o) }));
   let control: React.ReactNode;
   if (isMediaField(name)) {
     control = renderMedia ? (
@@ -98,26 +103,39 @@ function Field({ name, prop, mark, value, onChange, disabled, renderMedia }: Fie
     ) : (
       <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">Connects in step 7</p>
     );
-  } else if (prop.enum) {
-    const items = Object.fromEntries(prop.enum.map((o) => [String(o), String(o)]));
+  } else if (options) {
+    const items = Object.fromEntries(options.map((o) => [String(o.value), o.label]));
     control = (
       <Select
         items={items}
         value={value === undefined ? null : String(value)}
-        onValueChange={(v) => onChange(prop.enum!.find((o) => String(o) === v))}
+        onValueChange={(v) => onChange(options.find((o) => String(o.value) === v)?.value)}
         disabled={disabled}
       >
         <SelectTrigger id={id} className="w-full">
           <SelectValue placeholder="Choose…" />
         </SelectTrigger>
         <SelectContent>
-          {prop.enum.map((o) => (
-            <SelectItem key={String(o)} value={String(o)}>
-              {String(o)}
+          {options.map((o) => (
+            <SelectItem key={String(o.value)} value={String(o.value)}>
+              {o.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
+    );
+  } else if (type === "array") {
+    control = (
+      <ListField
+        id={id}
+        prop={prop}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        renderField={(itemId, itemName, itemProp, v, set) => (
+          <Field key={itemId} id={itemId} name={itemName} prop={itemProp} mark={null} value={v} onChange={set} disabled={disabled} />
+        )}
+      />
     );
   } else if (type === "boolean") {
     control = <Switch id={id} checked={value === true} onCheckedChange={(c) => onChange(c)} disabled={disabled} />;

@@ -1,0 +1,37 @@
+{
+  "path": "minimax/hailuo-2.3/standard/text-to-video",
+  "label": "MiniMax Hailuo 2.3 Standard",
+  "kind": "text-to-video",
+  "docs": "docs/higgsfield/minimax-hailuo-2-3-standard-text-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Minimax Hailuo 2.3 Playground",
+    "required": [
+      "prompt"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "enum": [
+          6,
+          10
+        ],
+        "type": "integer",
+        "title": "Duration",
+        "default": 6
+      },
+      "prompt_optimizer": {
+        "type": "boolean",
+        "title": "Prompt optimizer",
+        "default": true
+      }
+    }
+  },
+  "cheap": {
+    "duration": 6
+  }
+}

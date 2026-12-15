@@ -2,8 +2,6 @@
 // App code must import "@/lib/higgsfield" instead (it is marked server-only).
 // Docs: https://docs.higgsfield.ai/docs/llms.txt
 
-import type { Price } from "./model-types";
-
 export const HF_BASE_URL = "https://api.higgsfield.ai";
 
 export type HfStatus = "queued" | "in_progress" | "completed" | "failed" | "nsfw" | "canceled";
@@ -73,7 +71,8 @@ async function toError(res: Response): Promise<HiggsfieldError> {
     case 402:
     case 403:
       // The docs list 403 for insufficient balance; 402 is not documented but handled the same way.
-      message = "Not enough balance. Top up in the Higgsfield console.";
+      // A model this account can't use also answers 403, with "model_unavailable".
+      message = text.includes("model_unavailable") ? "This model isn't available for this account." : "Not enough balance. Top up in the Higgsfield console.";
       break;
     case 422:
       message = `Higgsfield rejected the input: ${text || "validation failed"}`;
@@ -176,54 +175,38 @@ export async function remove(requestId: string): Promise<void> {
   if (!res.ok) throw await toError(res);
 }
 
-/**
- * Works out a price from a sentence like "Standard self-serve rates in USD per video second: 480p: $0.1177;
- * 720p: $0.2647. Total price = selected rate × output duration in seconds."
- * The whole text must have this form. Other sentences add audio, HDR or input-video charges, so a rate
- * picked out of them could be too low. Those return null.
- */
-export function priceFromSentence(text: string, input: Record<string, unknown>): number | null {
-  const match = text
-    .trim()
-    .match(/^(?:Standard self-serve rates|Rates) in USD per video second: ([^=]+)\. Total price = selected rate × output duration in seconds\.?$/i);
-  if (!match) return null;
-
-  const rates = new Map<string, number>();
-  for (const part of match[1].split(/[;,]\s*/)) {
-    const rate = part.match(/^(\d+[pk]): \$(\d+(?:\.\d+)?)$/i); // e.g. "480p: $0.1177"
-    if (!rate) return null;
-    rates.set(rate[1].toLowerCase(), Number(rate[2])); // the sentence says "4K", the model schema "4k"
-  }
-  const usd = (rates.get(String(input.resolution).toLowerCase()) ?? 0) * Number(input.duration);
-  return usd > 0 ? usd : null;
-}
+export type Estimate = { usd: number } | { text: string };
 
 /**
  * Cost estimate from the free POST /estimate/<model-path>. Higgsfield answers in one of two ways:
- * - { "usd": "0.100" }: source "api"
- * - { "pricing_description": "Standard self-serve rates…" }: we do the sum, source "parsed"
- * Returns null when neither gives a number. lib/pricing.ts then tries the model file.
+ * - { "usd": "0.100" }: a dollar amount for these settings
+ * - { "pricing_description": "Standard self-serve rates…" }: the rates in words; lib/pricing.ts reads them
+ * Returns null when it gives neither.
  */
-export async function estimate(modelPath: string, input: Record<string, unknown>): Promise<Price | null> {
+export async function estimate(modelPath: string, input: Record<string, unknown>): Promise<Estimate | null> {
   try {
     const res = await hfFetch(`estimate/${modelPath}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });
-    if (res.status === 401) throw await toError(res); // a wrong key should be loud, not "Cost unknown"
+    if (res.status === 401) throw await toError(res); // a wrong key should be loud, not "Price unknown"
     if (!res.ok) return null;
     const body = (await res.json()) as { usd?: string | number | null; pricing_description?: string };
-    if (body.usd !== undefined && body.usd !== null) {
-      const usd = Number(body.usd);
-      return Number.isFinite(usd) ? { usd, source: "api" } : null;
-    }
-    const usd = priceFromSentence(body.pricing_description ?? "", input);
-    return usd === null ? null : { usd, source: "parsed" };
+    const usd = Number(body.usd ?? NaN);
+    if (Number.isFinite(usd)) return { usd };
+    return body.pricing_description ? { text: body.pricing_description } : null;
   } catch (err) {
     if (err instanceof HiggsfieldError) throw err;
     return null;
   }
+}
+
+/** The styles of a model that has a preset list, such as Genjutsu Restyle. Free. */
+export async function listPresets(modelPath: string): Promise<{ id: string; name: string }[]> {
+  const res = await hfFetch(`models/${modelPath}/presets`);
+  if (!res.ok) throw await toError(res);
+  return ((await res.json()) as { items: { id: string; name: string }[] }).items;
 }
 
 export { UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "./media";

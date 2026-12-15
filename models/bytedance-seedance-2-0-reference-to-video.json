@@ -1,0 +1,106 @@
+{
+  "path": "bytedance/seedance-2.0/reference-to-video",
+  "label": "Seedance 2.0",
+  "kind": "reference-to-video",
+  "docs": "docs/higgsfield/bytedance-seedance-2-0-reference-to-video.md",
+  "schema": {
+    "if": {
+      "required": [
+        "image_urls"
+      ]
+    },
+    "else": {
+      "required": [
+        "video_urls"
+      ]
+    },
+    "type": "object",
+    "required": [],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 4
+      },
+      "audio_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "maxItems": 3,
+        "minItems": 1
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "maxItems": 9,
+        "minItems": 1
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "type": "string",
+        "default": "720p"
+      },
+      "video_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "maxItems": 3,
+        "minItems": 1
+      },
+      "aspect_ratio": {
+        "enum": [
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16",
+          "21:9"
+        ],
+        "type": "string",
+        "default": "16:9"
+      },
+      "generate_audio": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "additionalProperties": false
+  },
+  "cheap": {
+    "duration": 4,
+    "resolution": "480p",
+    "generate_audio": false
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "480p": 0.0804,
+      "720p": 0.1735,
+      "1080p": 0.4293,
+      "4k": 0.8907
+    },
+    "usdPerSecondWithVideo": {
+      "480p": 0.0991,
+      "720p": 0.2128,
+      "1080p": 0.5183,
+      "4k": 1.0669
+    }
+  }
+}

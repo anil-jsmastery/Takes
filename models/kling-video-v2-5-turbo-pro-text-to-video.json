@@ -1,0 +1,50 @@
+{
+  "path": "kling-video/v2.5-turbo/pro/text-to-video",
+  "label": "Kling 2.5 Turbo Pro",
+  "kind": "text-to-video",
+  "docs": "docs/higgsfield/kling-video-v2-5-turbo-pro-text-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling 2.5 Playground",
+    "required": [
+      "prompt"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "enum": [
+          5,
+          10
+        ],
+        "type": "integer",
+        "title": "Duration",
+        "default": 5
+      },
+      "cfg_scale": {
+        "type": "number",
+        "title": "CFG Scale",
+        "default": 0.5,
+        "maximum": 1,
+        "minimum": 0,
+        "multipleOf": 0.01
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "default": ""
+      }
+    }
+  },
+  "cheap": {
+    "duration": 5
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "1080p": 0.0525
+    }
+  }
+}

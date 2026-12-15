@@ -1,0 +1,52 @@
+{
+  "path": "kling-video/v3.0-turbo/image-to-video",
+  "label": "Kling 3.0 Turbo",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/kling-video-v3-0-turbo-image-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling 3.0 Turbo",
+    "required": [
+      "prompt",
+      "image_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "title": "Duration",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 3
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image URL",
+        "format": "uri"
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "720p"
+      }
+    }
+  },
+  "cheap": {
+    "duration": 3,
+    "resolution": "720p"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "720p": 0.0839,
+      "1080p": 0.1049
+    }
+  }
+}

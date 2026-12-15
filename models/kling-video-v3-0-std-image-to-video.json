@@ -1,0 +1,95 @@
+{
+  "path": "kling-video/v3.0/std/image-to-video",
+  "label": "Kling 3.0 Standard",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/kling-video-v3-0-std-image-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling 3.0 Playground",
+    "required": [
+      "image_url"
+    ],
+    "properties": {
+      "sound": {
+        "enum": [
+          "on",
+          "off"
+        ],
+        "type": "string",
+        "title": "Generate sound",
+        "default": "on"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "title": "Duration",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 3
+      },
+      "elements": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "cfg_scale": {
+        "type": "number",
+        "title": "CFG Scale",
+        "default": 0.5,
+        "maximum": 1,
+        "minimum": 0,
+        "multipleOf": 0.01
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image URL",
+        "format": "uri"
+      },
+      "multi_shots": {
+        "type": "boolean",
+        "default": false
+      },
+      "multi_prompt": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "duration": {
+              "type": "integer",
+              "maximum": 15,
+              "minimum": 1
+            }
+          }
+        },
+        "maxItems": 6,
+        "minItems": 1
+      },
+      "last_image_url": {
+        "type": "string",
+        "title": "Image URL",
+        "format": "uri"
+      }
+    }
+  },
+  "cheap": {
+    "duration": 3,
+    "sound": "off"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "720p": 0.0714
+    },
+    "usdPerSecondWithAudio": {
+      "720p": 0.1071
+    }
+  }
+}

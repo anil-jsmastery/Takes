@@ -1,0 +1,68 @@
+{
+  "path": "kling-video/omni/video-edit",
+  "label": "Kling Omni",
+  "kind": "video-edit",
+  "docs": "docs/higgsfield/kling-video-omni-video-edit.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling Omni Playground",
+    "required": [
+      "prompt",
+      "video_urls"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "std",
+          "pro"
+        ],
+        "type": "string",
+        "default": "pro"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "elements": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 4,
+        "minItems": 0
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "title": "Image URL",
+          "format": "uri"
+        },
+        "maxItems": 4,
+        "minItems": 0
+      },
+      "video_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "title": "Video URL",
+          "format": "uri"
+        },
+        "maxItems": 1,
+        "minItems": 1
+      }
+    }
+  },
+  "cheap": {
+    "mode": "std"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "std": 0.0945,
+      "pro": 0.1252
+    },
+    "sourceSeconds": "rounded",
+    "maxSourceSeconds": 10
+  }
+}

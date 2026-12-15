@@ -1,0 +1,58 @@
+{
+  "path": "kling-video/v3/motion-control/std",
+  "label": "Kling 3.0 Standard",
+  "kind": "motion-control",
+  "docs": "docs/higgsfield/kling-video-v3-motion-control-std.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling V3 Motion Control Playground",
+    "required": [
+      "image_url",
+      "video_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "default": "",
+        "description": "Write your prompt here"
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image URL",
+        "format": "uri"
+      },
+      "video_url": {
+        "type": "string",
+        "title": "Video URL",
+        "format": "uri"
+      },
+      "keep_original_sound": {
+        "enum": [
+          "yes",
+          "no"
+        ],
+        "type": "string",
+        "title": "Keep original sound",
+        "default": "yes"
+      },
+      "character_orientation": {
+        "enum": [
+          "image",
+          "video"
+        ],
+        "type": "string",
+        "title": "Character orientation",
+        "default": "video",
+        "description": "Generate the orientation of the characters in the video, which can be selected to match the image or the video"
+      }
+    }
+  },
+  "cheap": {},
+  "pricing": {
+    "usdPerSecond": {
+      "720p": 0.092
+    },
+    "sourceSeconds": "rounded"
+  }
+}

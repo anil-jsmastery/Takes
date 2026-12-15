@@ -1,0 +1,43 @@
+{
+  "path": "minimax/hailuo-2.3/standard/image-to-video",
+  "label": "MiniMax Hailuo 2.3 Standard",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/minimax-hailuo-2-3-standard-image-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Minimax Hailuo 2.3 Playground",
+    "required": [
+      "prompt",
+      "image_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "enum": [
+          6,
+          10
+        ],
+        "type": "integer",
+        "title": "Duration",
+        "default": 6
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image URL",
+        "format": "uri"
+      },
+      "prompt_optimizer": {
+        "type": "boolean",
+        "title": "Prompt optimizer",
+        "default": true
+      }
+    }
+  },
+  "cheap": {
+    "duration": 6
+  }
+}

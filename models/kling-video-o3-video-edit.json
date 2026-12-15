@@ -1,0 +1,69 @@
+{
+  "path": "kling-video/o3/video-edit",
+  "label": "Kling O3",
+  "kind": "video-edit",
+  "docs": "docs/higgsfield/kling-video-o3-video-edit.md",
+  "schema": {
+    "type": "object",
+    "title": "Kling O3 Playground",
+    "required": [
+      "prompt",
+      "video_urls"
+    ],
+    "properties": {
+      "mode": {
+        "enum": [
+          "std",
+          "pro",
+          "4k"
+        ],
+        "type": "string",
+        "default": "pro"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "elements": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 4,
+        "minItems": 0
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "title": "Image URL",
+          "format": "uri"
+        },
+        "maxItems": 4,
+        "minItems": 0
+      },
+      "video_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "title": "Video URL",
+          "format": "uri"
+        },
+        "maxItems": 1,
+        "minItems": 1
+      }
+    }
+  },
+  "cheap": {
+    "mode": "std"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "std": 0.0945,
+      "pro": 0.1263
+    },
+    "sourceSeconds": "rounded",
+    "maxSourceSeconds": 15
+  }
+}

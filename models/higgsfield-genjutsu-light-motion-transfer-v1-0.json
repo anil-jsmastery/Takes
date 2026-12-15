@@ -1,0 +1,62 @@
+{
+  "path": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+  "label": "Genjutsu Light",
+  "kind": "motion-transfer",
+  "docs": "docs/higgsfield/higgsfield-genjutsu-light-motion-transfer-v1-0.md",
+  "schema": {
+    "type": "object",
+    "title": "MotionTransferParams",
+    "required": [
+      "video_url",
+      "image_urls"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "default": "",
+        "maxLength": 10000
+      },
+      "video_url": {
+        "type": "string",
+        "title": "Video Url",
+        "format": "uri",
+        "maxLength": 2083,
+        "minLength": 1
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1
+        },
+        "title": "Image Urls",
+        "maxItems": 8,
+        "minItems": 1
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "480p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "720p"
+      }
+    },
+    "additionalProperties": true
+  },
+  "cheap": {
+    "resolution": "480p"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "480p": 0.0739,
+      "720p": 0.1471,
+      "1080p": 0.2936
+    }
+  }
+}

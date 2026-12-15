@@ -22,10 +22,14 @@ export type PreparedTake = { model: ModelInfo; input: FormValues; parent: Take |
 export async function prepareTake(modelSlug: string, values: FormValues): Promise<PreparedTake | { error: string }> {
   const model = findModel(modelSlug);
   if (!model) return { error: "Unknown model." };
+  if (model.access) return { error: `${model.label} can't be used: ${model.access}` };
 
   const filled = Object.entries(values ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== "");
   const input = fillPriceFields(model, Object.fromEntries(filled));
-  const problems = validate(model.schema, input); // unknown fields are refused here, not sent
+  // Unknown fields are refused here, not sent. Many schemas don't say so themselves.
+  const unknown = Object.keys(input).filter((name) => !model.schema.properties?.[name]);
+  if (unknown.length) return { error: `Not a field of this model: ${unknown.join(", ")}` };
+  const problems = validate(model.schema, input);
   if (problems.length) return { error: problems.join(". ") };
 
   const source = await findSource(model, input);

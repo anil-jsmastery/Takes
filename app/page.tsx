@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Generator } from "@/components/generator";
+import { isEditKind } from "@/lib/kinds";
 import { loadPricedModels } from "@/lib/pricing";
 import { toTakeJson } from "@/lib/take-json";
 import { loadVersions } from "@/lib/versions";
@@ -25,10 +26,13 @@ async function GeneratorLoader({ searchParams }: { searchParams: SearchParams })
   await connection(); // prices and takes are read per request, never at build time
   const { take } = await searchParams;
   const takeId = typeof take === "string" && /^[0-9a-f-]{36}$/i.test(take) ? take : null;
-  const [models, editModels, versions] = await Promise.all([
-    loadPricedModels(["text-to-video", "image-to-video"]),
-    loadPricedModels(["video-edit"]),
-    takeId ? loadVersions(takeId) : [],
-  ]);
-  return <Generator models={models} editModels={editModels} initialVersions={versions.map(toTakeJson)} initialTakeId={takeId} />;
+  const [models, versions] = await Promise.all([loadPricedModels(), takeId ? loadVersions(takeId) : []]);
+  return (
+    <Generator
+      models={models.filter((m) => !isEditKind(m.kind))}
+      editModels={models.filter((m) => isEditKind(m.kind))}
+      initialVersions={versions.map(toTakeJson)}
+      initialTakeId={takeId}
+    />
+  );
 }

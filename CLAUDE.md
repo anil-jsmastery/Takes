@@ -3,7 +3,9 @@
 Takes (working name) is a small app for testing Higgsfield video generation. It does **video generation only**, but it works with **any** Higgsfield video model and any kind of video: text-to-video, image-to-video, reference, edit, extend, motion transfer and so on.
 
 - **Models:** each model is one file in `models/<slug>.json`, built from its docs page. The form is generated from the model's JSON schema, so never hard-code a model's fields in UI code.
-- **Adding a model:** Anil runs `/add-model <docs file>`.
+- **All API video models:** `npm run models:sync` fetches every model's docs page and writes its `docs/higgsfield/` and `models/` files. `-- --offline` rebuilds the model files from the saved pages. Don't edit `models/*.json` by hand; change `scripts/model-page.ts` or `lib/price-text.ts` and sync again.
+- **Checking them:** `npm run models:check` tests every model's form fields, sample input and live price. It is free: it only calls the estimate endpoint.
+- **Adding one model:** Anil runs `/add-model <docs file>`.
 
 Where each part runs:
 
@@ -73,7 +75,7 @@ Read the official Markdown docs before writing any Higgsfield code:
 - Billing and the cost estimate: https://docs.higgsfield.ai/docs/concepts/billing-and-retention.md
 - Errors: https://docs.higgsfield.ai/docs/concepts/errors.md
 - File uploads: https://docs.higgsfield.ai/docs/concepts/file-uploads.md
-- Model pages: Anil saves them in `docs/higgsfield/` with the console's "Copy for agent" button. Each one becomes `models/<slug>.json` (see `plan/step-4.md` and `/add-model`). Read the page for a model before you use it.
+- Model pages: `https://dash.higgsfield.ai/models/<path>/llms.txt`, saved in `docs/higgsfield/` by `npm run models:sync`. Each one becomes `models/<slug>.json`. Read the page for a model before you use it.
 
 What we already know (verify against the docs; if the docs differ, follow the docs and note it):
 
@@ -131,16 +133,20 @@ Never wait for a video inside a server request or server action, because videos 
 - **No video storage.** We keep Higgsfield's result URL in the database. Videos expire after about 7 days (`expiresAt`), and Explore hides expired ones.
 - **One-panel generator (`components/generator.tsx`):** one card on `/`, in this order on every screen size: player, versions strip, "Start new", model menu, form.
   - The player (`components/player.tsx`) is the only place for the placeholder, the progress, the video and errors.
-  - One model menu with two groups: "Create", and "Edit this video", which is disabled until a finished video is on top. The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
-  - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown.
+  - One searchable model menu with two groups: "Create", and "Edit this video", which is disabled until a finished video is on top. `lib/kinds.ts` says which kinds are edits.
+  - A model with an `access` note or no known price is disabled in the menu, with the reason on hover. The server refuses models with an `access` note too.
+  - The page opens with `DEFAULT_MODEL` (`lib/kinds.ts`), MiniMax H3 Lite text-to-video.
+  - The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
+  - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown, and its extra video fields are left out, because the server takes one input video.
+  - Other models with a video field get a "Use the video on top" switch (`components/video-on-top.tsx`).
   - Never switch the model automatically when a video finishes. Only the menu, the chip's × and "Start new" change it.
   - Placeholders are fainter and italic (set in `components/ui/`), so they don't look like typed text.
 - **Edits:** an edit is a new take. Its `parentId` is the edited take, and that take's `resultUrl` is the video input.
 - **No money limits** (removed in step 13): no off switch, daily cap, visitor limit, or cap on duration and resolution. Anyone signed in can use everything the model's schema allows.
 - `createTake` in `app/actions.ts` is the only way to submit. After the sign-in check, it checks on the server, from any page:
-  - The input matches the model's schema.
+  - The input matches the model's schema, and has no fields that the schema doesn't list.
   - A video input is one of our own finished takes. It becomes the edit's parent, and its length decides the price.
-- **Price:** shown before Generate and again in the confirm dialog. It is the free estimate (a dollar amount, or per-second rates parsed from its sentence), or the `pricing` in the model file. When neither gives a number, show "Price unknown" and still allow it; `estimatedUsd` is then null.
+- **Price:** shown before Generate and again in the confirm dialog. It is the free estimate (a dollar amount, or the rates in its text), or the `pricing` in the model file. `lib/price-text.ts` reads the text, for the estimate and for the docs page; a text it can't read for certain gives no price. `lib/price-math.ts` does the sum. When certain settings have no known price (such as Kling O3 in 4k), show "Price unknown" and still allow it; `estimatedUsd` is then null.
 - Every refusal says why, in words a visitor understands.
 - **Images:** every image field takes a file by drag and drop, click or paste (`components/drop-zone.tsx`). Only JPEG, PNG and WebP.
   - The browser shrinks an image whose longest side is over 1280 px to 1280 px, as a JPEG at 80% quality (`lib/shrink-image.ts`). Smaller images stay as they are.

@@ -5,6 +5,8 @@ argument-hint: <docs file in docs/higgsfield/, or a model path>
 
 Add the Higgsfield video model in `$ARGUMENTS` to the app.
 
+Most models are already there: `npm run models:sync` adds every path in `notes/api-vs-mcp/api-models.md`. For a new model, the best way is to add a row with its path to that table and run the sync. Use the steps below only when the sync can't read its page.
+
 1. Read the model's page.
    - If the argument is a file in `docs/higgsfield/`, read that file.
    - If it is a model path, look for its page in `docs/higgsfield/`. If the page isn't there, ask Anil to save it there with the console's "Copy for agent".
@@ -14,7 +16,7 @@ Add the Higgsfield video model in `$ARGUMENTS` to the app.
    - `docs` (the page file)
    - `schema`: copied exactly from the page; never invent fields
    - `cheap`: shortest duration, lowest resolution, audio off
-   - `pricing`: only when the free estimate (`POST /estimate/<path>`) answers with text instead of a `usd` number. Copy the per-second rates from the page's Pricing section: `{ "usdPerSecond": { "480p": 0.05 }, "inputSecondsBilled": true }`. The keys must match the schema's `resolution` values. Set `inputSecondsBilled` to true only when the page says input video seconds are charged too. If the page has no per-second price, leave `pricing` out; the app then shows "Price unknown" unless it can read the rates in the estimate's sentence.
+   - `pricing`: the rates from the page's Pricing section, e.g. `{ "usdPerSecond": { "480p": 0.05 }, "inputSecondsBilled": true }`. The keys must match the schema's `resolution` (or `mode`) values. `pricingSchema` in `lib/model-types.ts` explains every field, such as other rates with audio or with an input video. If the page has no price, leave `pricing` out; the app then uses the free estimate.
 3. **Video only.** If the model doesn't output video, stop and say so.
 4. If the page says the model needs sales access, or isn't available through the API, still add the file, but with `"access": "<what the page says>"`. The form then shows that note.
-5. Run `npx tsc --noEmit` and `npm run build`. Tell Anil the model's fields and its cheapest settings. Generate nothing.
+5. Run `npm run models:check`, `npx tsc --noEmit` and `npm run build`. Tell Anil the model's fields and its cheapest settings. Generate nothing.

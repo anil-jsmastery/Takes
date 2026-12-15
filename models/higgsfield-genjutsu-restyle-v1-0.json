@@ -1,0 +1,155 @@
+{
+  "path": "higgsfield/genjutsu/restyle/v1.0",
+  "label": "Genjutsu",
+  "kind": "restyle",
+  "docs": "docs/higgsfield/higgsfield-genjutsu-restyle-v1-0.md",
+  "schema": {
+    "type": "object",
+    "title": "Genjutsu Restyle",
+    "required": [
+      "video_url",
+      "preset_id"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "default": "",
+        "maxLength": 10000
+      },
+      "preset_id": {
+        "type": "string",
+        "title": "Style preset",
+        "format": "uuid"
+      },
+      "video_url": {
+        "type": "string",
+        "title": "Source video",
+        "format": "uri",
+        "minLength": 1,
+        "description": "Source video, 4–30 seconds. Longer videos are trimmed to 30 seconds."
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "title": "Character images",
+        "default": [],
+        "maxItems": 5,
+        "description": "Optional character references. Leave empty to restyle the source frame."
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "720p"
+      }
+    },
+    "additionalProperties": false
+  },
+  "cheap": {
+    "resolution": "480p"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "480p": 0.318,
+      "720p": 0.681,
+      "1080p": 1.632
+    }
+  },
+  "choices": {
+    "preset_id": [
+      {
+        "value": "368c6a65-4a48-4e3a-80c7-c460455b5e17",
+        "label": "Bold Toon"
+      },
+      {
+        "value": "c2143317-f28d-4c3c-a0b8-39bd547e08a7",
+        "label": "CG Anime"
+      },
+      {
+        "value": "067b27d4-8d8f-44d1-a24b-0f4c28012e4b",
+        "label": "Classic Cel"
+      },
+      {
+        "value": "3dc6d454-808d-4e27-8a4e-4751da818324",
+        "label": "Comic 3D"
+      },
+      {
+        "value": "bf6aee41-83a8-433c-b5a5-2309c7bd5b26",
+        "label": "Felt Puppet"
+      },
+      {
+        "value": "55aee79b-bb36-40e3-b957-205e6867a3d9",
+        "label": "Flat Cel"
+      },
+      {
+        "value": "89484749-e1b9-40c9-979e-fc578c3aad6d",
+        "label": "Gouache"
+      },
+      {
+        "value": "523cf5be-67fc-46d6-bfdb-56ccc3e2a8f6",
+        "label": "Graphic Cel"
+      },
+      {
+        "value": "2b5b68c4-9253-4d79-9d05-81e7718d8d7a",
+        "label": "Knitted"
+      },
+      {
+        "value": "f1d0c30d-a2ec-4c33-a892-d8d158e2d093",
+        "label": "Low-Poly"
+      },
+      {
+        "value": "006349cc-c283-4125-a86c-83039088fbfd",
+        "label": "Mission"
+      },
+      {
+        "value": "41d02f6d-1d5d-4efa-9942-9fe71de9429b",
+        "label": "Neon Graphic"
+      },
+      {
+        "value": "083abd05-afbd-4cda-857f-7f2d2082e9b2",
+        "label": "Oil Paint"
+      },
+      {
+        "value": "85bc9e2c-f896-41d7-b280-53f2f5e321ac",
+        "label": "Painted 3D"
+      },
+      {
+        "value": "e54beac7-ca48-4034-856b-0a6f2b05081a",
+        "label": "Pixel Anime"
+      },
+      {
+        "value": "255f5244-b43d-43fc-9c28-7138f8c12984",
+        "label": "Retro Game"
+      },
+      {
+        "value": "f2b4e920-3b1e-4931-8a86-b06566005145",
+        "label": "Rough Gouache"
+      },
+      {
+        "value": "f7786536-123b-47b8-ab65-ee0647df1509",
+        "label": "Sculpted"
+      },
+      {
+        "value": "e82b7bbb-c8bf-4d70-a866-e7b15e744a2b",
+        "label": "Soft 3D"
+      },
+      {
+        "value": "c3268f8d-4cc0-423c-975d-ca1bf7df385a",
+        "label": "Street Doll"
+      },
+      {
+        "value": "6bce8e75-df92-487f-a4f0-a324a6a297f3",
+        "label": "Vinyl Toy"
+      }
+    ]
+  }
+}

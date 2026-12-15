@@ -1,0 +1,49 @@
+{
+  "path": "alibaba/happy-horse/v1.1/image-to-video",
+  "label": "HappyHorse 1.1",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/alibaba-happy-horse-v1-1-image-to-video.md",
+  "schema": {
+    "type": "object",
+    "title": "Happy horse",
+    "required": [
+      "image_url"
+    ],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "maximum": 2147483646,
+        "minimum": 1
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "title": "Duration",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 2
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image URL",
+        "format": "uri"
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "default": "1080p"
+      }
+    }
+  },
+  "cheap": {
+    "duration": 2,
+    "resolution": "720p"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "path": "kling-video/v4.0-flash/video-edit",
+  "label": "Kling 4.0 Flash",
+  "kind": "video-edit",
+  "docs": "docs/higgsfield/kling-video-v4-0-flash-video-edit.md",
+  "schema": {
+    "type": "object",
+    "required": [
+      "prompt",
+      "video_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1
+      },
+      "duration": {
+        "type": "integer",
+        "default": 10,
+        "maximum": 20,
+        "minimum": 3,
+        "description": "Requested output duration in seconds, from 3 to 20."
+      },
+      "image_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 1
+      },
+      "video_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 1
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "maxItems": 10
+      },
+      "resolution": {
+        "enum": [
+          "720p"
+        ],
+        "type": "string",
+        "default": "720p"
+      },
+      "video_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "maxItems": 5
+      },
+      "aspect_ratio": {
+        "enum": [
+          "21:9",
+          "16:9",
+          "9:16",
+          "1:1",
+          "adaptive"
+        ],
+        "type": "string",
+        "default": "16:9"
+      }
+    },
+    "additionalProperties": false
+  },
+  "cheap": {
+    "duration": 3,
+    "resolution": "720p"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "720p": 0.063
+    },
+    "inputSecondsBilled": true,
+    "inputAtLeastOutput": true
+  }
+}

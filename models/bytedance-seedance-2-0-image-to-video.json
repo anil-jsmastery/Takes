@@ -1,0 +1,61 @@
+{
+  "path": "bytedance/seedance-2.0/image-to-video",
+  "label": "Seedance 2.0",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/bytedance-seedance-2-0-image-to-video.md",
+  "schema": {
+    "type": "object",
+    "required": [
+      "image_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Write your prompt here"
+      },
+      "duration": {
+        "type": "integer",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 4
+      },
+      "image_url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "type": "string",
+        "default": "720p"
+      },
+      "end_image_url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "generate_audio": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "additionalProperties": false
+  },
+  "cheap": {
+    "duration": 4,
+    "resolution": "480p",
+    "generate_audio": false
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "480p": 0.0804,
+      "720p": 0.1735,
+      "1080p": 0.4293,
+      "4k": 0.8907
+    }
+  }
+}

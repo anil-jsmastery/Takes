@@ -79,6 +79,18 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs mismatch (Happy Wan validation errors):** the Happy Wan video edit page says invalid or missing inputs return HTTP 400, while our notes from the general docs say 422. Not tested.
 - **Estimate for an edit is a sentence, even with a real video:** `alibaba/happy-wan/video-edit` returned the same per-second rates (HTTP 200, no `usd`) for a placeholder URL and for a real 4 s take (16 Dec 2026), so the endpoint doesn't give a total for the clip. The app uses the rates in `models/happy-wan-edit.json`.
 
+- **Docs gap (no llms.txt):** `minimax/h3/*` answers 404 on `dash.higgsfield.ai/models/<path>/llms.txt`. Its schema is only on the docs site, and that page has no price. The free estimate does: 2K at $0.13 per second, and $0.08 for each reference image after the fifth.
+- **Docs gap (contact sales):** the three MAGI-2 `llms.txt` pages don't say that the model needs sales contact. Only the console page does, and the API with a 403.
+- **Docs mismatch (Seedance 2.5 video extend):** the parameter table and all three code examples use `output_format`, but the page's input schema doesn't have it and refuses extra fields. The intro says "480p or 720p", while the schema and prices go up to 4k.
+- **Docs mismatch (Kling 4.0 video edit):** the text says `resolution` must be 720p or 1080p, but the schema allows 4k and the pricing section has a 4K price.
+- **Docs gap (Kling O3 4k):** `mode: "4k"` is allowed on three O3 models, but no page or estimate gives its price. The app shows "Price unknown" for it.
+- **Docs bug (Kling Omni video reference):** the schema of `duration` contains a stray copy of the `mode` field.
+- **Docs gap (elements):** the Kling `elements` field has no description: a list of strings on 3.0, O3 and Omni, a list of whole numbers on 4.0. The pages don't say where the IDs come from.
+- **Docs inconsistency (schemas):** 52 of 98 input schemas don't set `additionalProperties: false`, so checking against the schema alone doesn't catch unknown fields. "At least one reference" is written in five ways (`anyOf`, `if/then`, `if/else`, `not`, nested `if/else`).
+- **Docs inconsistency (prices):** about ten different layouts for the same kind of price (sentence, list, two tables, "USD 0.08/sec", tokens). A program needs a rule for each one. Only models without a written price return a dollar amount from the estimate.
+- **Docs inconsistency (names):** "Happy Horse 1.0" and "HappyHorse 1.1"; "Kling 3.0 4k" and "Kling 3.0" for the 4K pair; the pro and std pages of motion control have the same title. Happy Horse and Kling 4.0 text-to-video are in the category `image2video`.
+- **Docs mismatch (Restyle styles):** the page's example calls style `c2143317-…` "Cel-Shaded CG Anime"; the live preset list calls it "CG Anime" (21 styles, 16 Dec 2026).
+
 ### Estimate endpoint, every model file
 
 15 Dec 2026, 23:24 (+0545). One free `POST /estimate/<model-path>` per file in `models/`, with its `cheap` values, a short prompt and, for image-to-video, a placeholder image URL. Nothing was generated.

@@ -4,9 +4,9 @@ import { eq } from "drizzle-orm";
 import { generations, getDb } from "@/db";
 import { SIGN_IN_FIRST, signedInUserId } from "@/lib/auth";
 import { HiggsfieldError, cancel, remove, submit, uploadFile } from "@/lib/higgsfield";
-import type { FormValues } from "@/lib/json-schema";
+import { isMediaField, type FormValues, type JsonSchema } from "@/lib/json-schema";
 import { IS_LOCAL } from "@/lib/is-local";
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_TEXT, UPLOAD_TYPES } from "@/lib/media";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_TEXT, UPLOAD_TYPES, mediaKind } from "@/lib/media";
 import type { PriceSource } from "@/lib/model-types";
 import { prepareTake } from "@/lib/prepare-take";
 import { isDone } from "@/lib/status";
@@ -94,10 +94,10 @@ async function findByKey(idempotencyKey: string) {
   return row;
 }
 
-/** The first image input, for the inputImageUrl column. Media fields end in _url / _urls. */
-function firstImageUrl(properties: Record<string, unknown>, input: FormValues): string | null {
-  for (const key of Object.keys(properties)) {
-    if (!/_urls?$/.test(key) || /video|audio/.test(key)) continue;
+/** The first image input, for the inputImageUrl column. */
+function firstImageUrl(properties: Record<string, JsonSchema>, input: FormValues): string | null {
+  for (const [key, prop] of Object.entries(properties)) {
+    if (!isMediaField(key) || mediaKind(key, prop) !== "image") continue;
     const v = input[key];
     const url = Array.isArray(v) ? v[0] : v;
     if (typeof url === "string") return url;

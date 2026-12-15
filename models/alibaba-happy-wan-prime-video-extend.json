@@ -1,0 +1,70 @@
+{
+  "path": "alibaba/happy-wan-prime/video-extend",
+  "label": "Happy Wan Prime",
+  "kind": "video-extend",
+  "docs": "docs/higgsfield/alibaba-happy-wan-prime-video-extend.md",
+  "schema": {
+    "type": "object",
+    "title": "Happy Wan Prime Video Extend",
+    "required": [
+      "prompt",
+      "video_url"
+    ],
+    "properties": {
+      "mode": {
+        "type": "string",
+        "const": "video_extend",
+        "default": "video_extend"
+      },
+      "prompt": {
+        "type": "string",
+        "maxLength": 25000,
+        "minLength": 1
+      },
+      "duration": {
+        "type": "integer",
+        "default": 5,
+        "maximum": 45,
+        "minimum": 2,
+        "description": "Generated video duration in seconds."
+      },
+      "video_url": {
+        "type": "string",
+        "title": "Input video",
+        "format": "uri",
+        "description": "The video to continue. Maximum duration: 45 seconds."
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "default": "1080p"
+      },
+      "generate_audio": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "additionalProperties": false
+  },
+  "cheap": {
+    "duration": 2,
+    "resolution": "480p",
+    "generate_audio": false
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "480p": 0.068,
+      "720p": 0.14,
+      "1080p": 0.28
+    },
+    "usdPerInputSecond": {
+      "480p": 0.0408,
+      "720p": 0.084,
+      "1080p": 0.168
+    }
+  }
+}

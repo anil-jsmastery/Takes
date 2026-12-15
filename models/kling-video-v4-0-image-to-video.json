@@ -1,0 +1,106 @@
+{
+  "path": "kling-video/v4.0/image-to-video",
+  "label": "Kling 4.0",
+  "kind": "image-to-video",
+  "docs": "docs/higgsfield/kling-video-v4-0-image-to-video.md",
+  "schema": {
+    "type": "object",
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "dynamic_range"
+          ],
+          "properties": {
+            "dynamic_range": {
+              "const": "hdr"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "resolution"
+          ],
+          "properties": {
+            "resolution": {
+              "enum": [
+                "1080p",
+                "4k"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "required": [
+      "image_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "integer",
+        "default": 10,
+        "maximum": 30,
+        "minimum": 3
+      },
+      "image_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 1
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "title": "Middle frames",
+        "maxItems": 8,
+        "description": "Intermediate frames between the first and end frames. Up to 8 images."
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "type": "string",
+        "default": "1080p"
+      },
+      "dynamic_range": {
+        "enum": [
+          "sdr",
+          "hdr"
+        ],
+        "type": "string",
+        "title": "Dynamic range",
+        "default": "sdr",
+        "description": "HDR requires 1080p or 4K and adds $0.047 or $0.078 per second of output video, respectively, after base-price discounts."
+      },
+      "end_image_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 1
+      }
+    },
+    "additionalProperties": true
+  },
+  "cheap": {
+    "duration": 3,
+    "resolution": "720p"
+  },
+  "pricing": {
+    "usdPerSecond": {
+      "720p": 0.1257,
+      "1080p": 0.1879,
+      "4k": 0.549
+    },
+    "hdrExtra": {
+      "1080p": 0.047,
+      "4k": 0.078
+    }
+  }
+}

@@ -623,7 +623,3 @@ These are standard self-serve rates. Total cost for a draft followed by one fina
 
 - [Model page](https://console.higgsfield.ai/models/bytedance/seedance-2.5/text-to-video)
 - [This LLM-readable document](https://dash.higgsfield.ai/models/bytedance/seedance-2.5/text-to-video/llms.txt)
-
-## Documentation Index
-
-- [Complete Higgsfield documentation](https://docs.higgsfield.ai/docs/llms.txt)

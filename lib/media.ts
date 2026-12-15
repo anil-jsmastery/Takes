@@ -1,4 +1,4 @@
-import type { JsonSchema } from "./json-schema";
+import { isMediaField, type JsonSchema } from "./json-schema";
 
 // Media rules for *_url / *_urls fields. Safe to import in the browser and on the server.
 
@@ -32,12 +32,13 @@ export function mediaKind(name: string, prop: JsonSchema): MediaKind {
 
 /** True for a field like video_url / video_urls that can take a finished take. */
 export function isVideoField(name: string, prop: JsonSchema) {
-  return /_urls?$/.test(name) && mediaKind(name, prop) === "video";
+  return isMediaField(name) && mediaKind(name, prop) === "video";
 }
 
-/** The model's first video input, e.g. video_url on an edit model. */
+/** The model's main video input, e.g. video_url on an edit model. A required one comes before optional references. */
 export function videoFieldOf(schema: JsonSchema) {
-  return Object.entries(schema.properties ?? {}).find(([name, prop]) => isVideoField(name, prop))?.[0];
+  const names = Object.entries(schema.properties ?? {}).flatMap(([name, prop]) => (isVideoField(name, prop) ? [name] : []));
+  return names.find((name) => schema.required?.includes(name)) ?? names[0];
 }
 
 /** Swaps every pending upload for `replace(id)`. Works on single values and arrays. */
