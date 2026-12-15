@@ -109,5 +109,6 @@
       "1080p": 0.08
     }
   },
-  "access": "Contact sales to use this model."
+  "access": "Contact sales to use this model.",
+  "hidden": true
 }

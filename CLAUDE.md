@@ -134,7 +134,8 @@ Never wait for a video inside a server request or server action, because videos 
 - **One-panel generator (`components/generator.tsx`):** one card on `/`, in this order on every screen size: player, versions strip, "Start new", model menu, form.
   - The player (`components/player.tsx`) is the only place for the placeholder, the progress, the video and errors.
   - One searchable model menu with two groups: "Create", and "Edit this video", which is disabled until a finished video is on top. `lib/kinds.ts` says which kinds are edits.
-  - A model with an `access` note or no known price is disabled in the menu, with the reason on hover. The server refuses models with an `access` note too.
+  - A model with an `access` note gets `"hidden": true` from the sync: it isn't in the menus on `/` and `/lab`, and the server refuses it. Its file stays, so old takes keep their model name. A hidden model stays hidden until `hidden` is deleted from its file.
+  - A model with no known price is disabled in the menu, with the reason on hover.
   - The page opens with `DEFAULT_MODEL` (`lib/kinds.ts`), MiniMax H3 Lite text-to-video.
   - The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
   - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown, and its extra video fields are left out, because the server takes one input video.

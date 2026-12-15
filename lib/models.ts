@@ -5,7 +5,7 @@ import { modelFileSchema, type ModelInfo } from "./model-types";
 
 const MODELS_DIR = path.join(process.cwd(), "models");
 
-/** Loads and checks every models/*.json file, sorted by kind and label. */
+/** Loads and checks every models/*.json file, hidden ones too, sorted by kind and label. */
 export function loadModels(): ModelInfo[] {
   const files = fs.readdirSync(MODELS_DIR).filter((f) => f.endsWith(".json"));
   const models = files.map((file) => {
@@ -15,6 +15,9 @@ export function loadModels(): ModelInfo[] {
   });
   return models.sort((a, b) => a.kind.localeCompare(b.kind) || a.label.localeCompare(b.label));
 }
+
+/** The models for the menus on / and /lab: all except the hidden ones. */
+export const menuModels = () => loadModels().filter((m) => !m.hidden);
 
 /** A readable name for a model path: the label from its file, or the path for models without one (MCP takes). */
 export function modelLabels() {

@@ -28,7 +28,8 @@ export const modelFileSchema = z.object({
   schema: z.looseObject({ properties: z.record(z.string(), z.unknown()) }),
   cheap: z.record(z.string(), z.unknown()).default({}),
   pricing: pricingSchema.optional(), // left out when the docs page has no price we can read
-  access: z.string().optional(), // why the model can't be used, e.g. "Contact sales…"; it is disabled in the menu
+  access: z.string().optional(), // why the model can't be used, e.g. "Contact sales…"
+  hidden: z.boolean().optional(), // not in the model menus; old takes still find its name
   choices: z.record(z.string(), z.array(z.object({ value: z.string(), label: z.string() }))).optional(), // named values of an ID field
   schemaFrom: z.literal("page-text").optional(),
 });

@@ -22,7 +22,7 @@ export type PreparedTake = { model: ModelInfo; input: FormValues; parent: Take |
 export async function prepareTake(modelSlug: string, values: FormValues): Promise<PreparedTake | { error: string }> {
   const model = findModel(modelSlug);
   if (!model) return { error: "Unknown model." };
-  if (model.access) return { error: `${model.label} can't be used: ${model.access}` };
+  if (model.access || model.hidden) return { error: `${model.label} can't be used: ${model.access ?? "it isn't available."}` };
 
   const filled = Object.entries(values ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== "");
   const input = fillPriceFields(model, Object.fromEntries(filled));

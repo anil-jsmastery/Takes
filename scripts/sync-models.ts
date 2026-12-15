@@ -12,7 +12,7 @@ const PAUSE_MS = 700;
 const MAX_FAILS = 3; // in a row
 const offline = process.argv.includes("--offline");
 
-type ModelFile = ReturnType<typeof buildModel> & { choices?: Record<string, { value: string; label: string }[]> };
+type ModelFile = ReturnType<typeof buildModel> & { hidden?: boolean; choices?: Record<string, { value: string; label: string }[]> };
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
 
@@ -71,6 +71,15 @@ async function choicesFor(model: ModelFile, page: string, oldText: string | unde
   }
 }
 
+/** Lists every model that is kept out of the menus, and why. */
+function printHidden() {
+  const models = [...existingFiles().values()].map((file) => JSON.parse(file.text) as ModelFile);
+  const hidden = models.filter((m) => m.hidden);
+  const why = (m: ModelFile) => m.access ?? 'no access note any more; delete "hidden" from its model file to show it again';
+  console.log(`\nhidden from the menu: ${hidden.length}${hidden.map((m) => `\n  ${m.path}: ${why(m)}`).join("")}`);
+  console.log(`\nin the menu: ${models.length - hidden.length}`);
+}
+
 async function main() {
   const existing = existingFiles();
   const done: Record<"added" | "updated" | "unchanged" | "skipped", string[]> = { added: [], updated: [], unchanged: [], skipped: [] };
@@ -105,6 +114,8 @@ async function main() {
 
     const model: ModelFile = buildModel(path, docs, page, note);
     const choices = page ? await choicesFor(model, page, old?.text) : undefined;
+    // No access: hide it from the menus. A hidden model stays hidden until "hidden" is deleted from its file.
+    if (model.access || (old && (JSON.parse(old.text) as ModelFile).hidden)) model.hidden = true;
     if (choices) model.choices = choices;
     modelFileSchema.parse(model);
 
@@ -112,12 +123,13 @@ async function main() {
     if (page && !offline) fs.writeFileSync(docs, page.trimEnd() + "\n");
     if (text !== old?.text) fs.writeFileSync(`models/${slug}.json`, text);
     const result = !old ? "added" : text === old.text ? "unchanged" : "updated";
-    done[result].push(path + (model.access ? ` (disabled: ${model.access})` : model.pricing ? "" : " (no price on its page)"));
+    done[result].push(path + (model.hidden ? " (hidden)" : model.pricing ? "" : " (no price on its page)"));
     console.log(`${result.padEnd(9)} ${path}`);
     if (failsInARow >= MAX_FAILS) break;
   }
 
   for (const [result, list] of Object.entries(done)) console.log(`\n${result}: ${list.length}${list.map((l) => `\n  ${l}`).join("")}`);
+  printHidden();
   if (failsInARow >= MAX_FAILS) {
     console.error(`\nStopped: ${MAX_FAILS} pages failed in a row.`);
     process.exitCode = 1;

@@ -5,6 +5,7 @@ import { PlayIcon } from "lucide-react";
 import { toast } from "sonner";
 import { loadMoreVideos } from "@/app/explore/actions";
 import { Button } from "@/components/ui/button";
+import { useColumnCount } from "@/hooks/use-column-count";
 import { useVideoShape } from "@/hooks/use-video-shape";
 import { fitStyle, ratioNumber } from "@/lib/aspect";
 import type { ExplorePage, ExploreVideo } from "@/lib/explore";
@@ -15,6 +16,15 @@ export function ExploreGrid({ initial }: { initial: ExplorePage }) {
   const [next, setNext] = useState(initial.next);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [loading, startTransition] = useTransition();
+  const columnCount = useColumnCount();
+
+  // A masonry: every column is its own stack, so cards of different shapes leave no gaps.
+  // To read left to right, the videos are dealt out like cards: with 3 columns, the first one
+  // gets videos 1, 4, 7…, the second one 2, 5, 8… Until the width is known, every video is its own
+  // column, which makes a plain grid in the same order.
+  // Not CSS `columns`: Safari's engine leaves the videos in the second and third column blank.
+  const count = columnCount ?? videos.length;
+  const columns = Array.from({ length: count }, (_, c) => videos.filter((_, i) => i % count === c));
 
   function loadMore() {
     if (!next) return;
@@ -34,8 +44,12 @@ export function ExploreGrid({ initial }: { initial: ExplorePage }) {
   return (
     <>
       <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {videos.map((v) => (
-          <VideoCard key={v.id} video={v} playing={v.id === playingId} onPlay={() => setPlayingId(v.id)} onStop={() => setPlayingId((id) => (id === v.id ? null : id))} />
+        {columns.map((column, c) => (
+          <div key={c} className="flex min-w-0 flex-col gap-6">
+            {column.map((v) => (
+              <VideoCard key={v.id} video={v} playing={v.id === playingId} onPlay={() => setPlayingId(v.id)} onStop={() => setPlayingId((id) => (id === v.id ? null : id))} />
+            ))}
+          </div>
         ))}
       </div>
       {next && (

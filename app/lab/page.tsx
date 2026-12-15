@@ -8,7 +8,7 @@ import { Studio } from "@/components/studio";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { generations, getDb } from "@/db";
 import { IS_LOCAL } from "@/lib/is-local";
-import { loadModels } from "@/lib/models";
+import { menuModels } from "@/lib/models";
 import { toTakeJson } from "@/lib/take-json";
 
 export const metadata: Metadata = { title: "Lab · Takes" };
@@ -67,5 +67,5 @@ async function StudioLoader({ searchParams }: { searchParams: Promise<{ take?: s
     .limit(24);
   const finishedTakes = finished.map((t) => ({ id: t.id, url: t.url!, prompt: t.prompt }));
 
-  return <Studio models={loadModels()} initialTake={initialTake} finishedTakes={finishedTakes} />;
+  return <Studio models={menuModels()} initialTake={initialTake} finishedTakes={finishedTakes} />;
 }

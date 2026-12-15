@@ -62,12 +62,12 @@ async function priceProblems(model: ModelInfo) {
 async function main() {
   const models = loadModels();
   const problems: string[] = [];
-  const count = { create: 0, edit: 0, disabled: 0 };
+  const count = { create: 0, edit: 0, hidden: 0 };
 
   for (const model of models) {
-    if (model.access) {
-      count.disabled++;
-      console.log(`disabled  ${model.slug}: ${model.access}`);
+    if (model.hidden) {
+      count.hidden++;
+      console.log(`hidden    ${model.slug}: ${model.access ?? "no access note"}`);
       continue;
     }
     const editing = isEditKind(model.kind);
@@ -85,7 +85,7 @@ async function main() {
     await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
   }
 
-  console.log(`\n${models.length} model files: ${count.create} Create, ${count.edit} Edit this video, ${count.disabled} disabled by an access note.`);
+  console.log(`\n${models.length} model files: ${count.create} Create, ${count.edit} Edit this video, ${count.hidden} hidden from the menu.`);
   console.log(problems.length ? `\nProblems:\n  ${problems.join("\n  ")}` : "No problems.");
   if (problems.length) process.exitCode = 1;
 }

@@ -18,5 +18,5 @@ Most models are already there: `npm run models:sync` adds every path in `notes/a
    - `cheap`: shortest duration, lowest resolution, audio off
    - `pricing`: the rates from the page's Pricing section, e.g. `{ "usdPerSecond": { "480p": 0.05 }, "inputSecondsBilled": true }`. The keys must match the schema's `resolution` (or `mode`) values. `pricingSchema` in `lib/model-types.ts` explains every field, such as other rates with audio or with an input video. If the page has no price, leave `pricing` out; the app then uses the free estimate.
 3. **Video only.** If the model doesn't output video, stop and say so.
-4. If the page says the model needs sales access, or isn't available through the API, still add the file, but with `"access": "<what the page says>"`. The form then shows that note.
+4. If the page says the model needs sales access, or isn't available through the API, still add the file, but with `"access": "<what the page says>"` and `"hidden": true`. It then stays out of the model menus.
 5. Run `npm run models:check`, `npx tsc --noEmit` and `npm run build`. Tell Anil the model's fields and its cheapest settings. Generate nothing.

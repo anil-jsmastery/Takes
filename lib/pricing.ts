@@ -2,7 +2,7 @@ import "server-only";
 import { estimate } from "./higgsfield";
 import { validate, type FormValues } from "./json-schema";
 import type { ModelInfo, Price, PricedModel } from "./model-types";
-import { loadModels } from "./models";
+import { menuModels } from "./models";
 import { sampleInput, sampleSourceSeconds } from "./price-input";
 import { usdFor } from "./price-math";
 import { parsePricing } from "./price-text";
@@ -60,9 +60,9 @@ function byMenuOrder(a: PricedModel, b: PricedModel) {
   );
 }
 
-/** Every model with its lowest price, in menu order: by kind, then cheapest first. */
+/** Every model that isn't hidden, with its lowest price, in menu order: by kind, then cheapest first. */
 export async function loadPricedModels(): Promise<PricedModel[]> {
-  const waiting = loadModels();
+  const waiting = menuModels();
   const priced: PricedModel[] = [];
   async function work() {
     for (let model = waiting.shift(); model; model = waiting.shift()) {

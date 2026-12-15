@@ -53,7 +53,7 @@ export function Studio({ models, initialTake, finishedTakes }: Props) {
       onFill((req) => {
         if (req.type === "reuse") {
           const m = models.find((x) => x.path === req.modelPath);
-          if (!m) return toast.error(`No model file for ${req.modelPath}. Add it with /add-model.`);
+          if (!m) return toast.error(`${req.modelPath} isn't in the model menu, so its settings can't be reused.`);
           setSlug(m.slug);
           setValues(req.values);
           return toast.success(`Settings copied from the take (${m.label})`);

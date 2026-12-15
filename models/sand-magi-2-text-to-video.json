@@ -57,5 +57,6 @@
     "resolution": "1080p",
     "generate_audio": false
   },
-  "access": "Contact sales to use this model."
+  "access": "Contact sales to use this model.",
+  "hidden": true
 }
