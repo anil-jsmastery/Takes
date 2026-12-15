@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
+import { Gallery } from "@/components/gallery";
 import { Studio } from "@/components/studio";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { generations, getDb } from "@/db";
 import { loadModels } from "@/lib/models";
 import { toTakeJson } from "@/lib/take-json";
 
-export default function Home({ searchParams }: { searchParams: Promise<{ take?: string }> }) {
+export default function Home({ searchParams }: { searchParams: Promise<{ take?: string; page?: string }> }) {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
       <header className="mb-8">
@@ -29,14 +30,9 @@ export default function Home({ searchParams }: { searchParams: Promise<{ take?: 
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Takes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="py-12 text-center text-sm text-muted-foreground">
-              No takes yet. Your first video will show up here.
-            </p>
-          </CardContent>
+          <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Loading takes…</p>}>
+            <Gallery searchParams={searchParams} />
+          </Suspense>
         </Card>
       </div>
     </main>

@@ -47,6 +47,7 @@ This log feeds the sponsor evaluation sheet. Fill it in as you build. Claude Cod
 - **Docs gap (402):** errors page lists 403 for insufficient balance; 402 is not documented anywhere. App treats both as "not enough balance".
 - **Docs gap:** the requests page's completed-video example omits `expires_at`, but the real response has it, formatted `2026-12-22T15:01:11.257374+00:00` (microseconds, `+00:00`), unlike the image example's `...Z`.
 - **Docs oddity:** the model pages' output schema lists `nsfw` and `canceled` under `PendingRequestStatus`, though both are terminal.
+- **Docs gap (DELETE):** the docs say `DELETE /requests/{id}` returns 200 `{"status":"deleted"}` even when already deleted, but don't cover unknown IDs. A made-up ID returns `404 {"detail":"Not found"}`. The app treats 404 as "already gone". (The documented 409 for running requests wasn't tested, because it would need a paid running job.)
 - **Docs gap:** no balance endpoint is documented, so the app can't show the remaining USD balance.
 
 ## API vs MCP

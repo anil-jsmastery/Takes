@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createTake } from "@/app/actions";
 import { CurrentTake } from "@/components/current-take";
@@ -9,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTakePoll } from "@/hooks/use-take-poll";
+import { onFill } from "@/lib/form-bridge";
 import { buildBody, initialValues, type FormValues } from "@/lib/json-schema";
+import { isDone } from "@/lib/status";
 import type { ModelInfo } from "@/lib/model-types";
 import type { TakeJson } from "@/lib/take-json";
 
@@ -24,6 +27,29 @@ export function Studio({ models, initialTake }: Props) {
   const [values, setValues] = useState<FormValues>(() => (startModel ? initialValues(startModel.schema, startModel.cheap) : {}));
   const [pending, startTransition] = useTransition();
   const { take, slow, setTake } = useTakePoll(initialTake);
+  const router = useRouter();
+
+  // When the current take finishes, refresh the gallery so it shows the result.
+  const takeDone = take ? isDone(take.status) : true;
+  const wasRunning = useRef(!takeDone);
+  useEffect(() => {
+    if (takeDone && wasRunning.current) router.refresh();
+    wasRunning.current = !takeDone;
+  }, [takeDone, router]);
+
+  // "Reuse settings" from a gallery card: switch to that model and copy its input.
+  useEffect(
+    () =>
+      onFill((req) => {
+        if (req.type !== "reuse") return;
+        const m = models.find((x) => x.path === req.modelPath);
+        if (!m) return toast.error(`No model file for ${req.modelPath}. Add it with /add-model.`);
+        setSlug(m.slug);
+        setValues(req.values);
+        toast.success(`Settings copied from the take (${m.label})`);
+      }),
+    [models],
+  );
 
   const model = models.find((m) => m.slug === slug);
   if (!model) return <p className="text-sm text-muted-foreground">No models yet. Run /add-model in Claude Code.</p>;
@@ -48,6 +74,7 @@ export function Studio({ models, initialTake }: Props) {
       setTake(result.take);
       // Keep the take id in the URL, so a reload keeps polling it.
       window.history.replaceState(null, "", `?take=${result.take.id}`);
+      router.refresh(); // show the new take in the gallery
     });
   }
 

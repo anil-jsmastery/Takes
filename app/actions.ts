@@ -3,9 +3,10 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { generations, getDb } from "@/db";
-import { HiggsfieldError, estimate, submit } from "@/lib/higgsfield";
+import { HiggsfieldError, estimate, remove, submit } from "@/lib/higgsfield";
 import { validate, type FormValues } from "@/lib/json-schema";
 import { findModel } from "@/lib/models";
+import { isDone } from "@/lib/status";
 import { toTakeJson, type TakeJson } from "@/lib/take-json";
 
 export type CreateTakeResult = { take: TakeJson } | { error: string };
@@ -56,4 +57,27 @@ export async function createTake(modelSlug: string, values: FormValues): Promise
     await db.update(generations).set({ status: "error", error: message }).where(eq(generations.id, row.id));
     return { error: message };
   }
+}
+
+/**
+ * Deletes a take. For a finished API take we also delete Higgsfield's copy first.
+ * MCP and CLI takes are only removed from our database.
+ */
+export async function deleteTake(id: string): Promise<{ ok: true } | { error: string }> {
+  const db = getDb();
+  const [row] = await db.select().from(generations).where(eq(generations.id, id));
+  if (!row) return { ok: true };
+
+  if (row.source === "api" && row.requestId) {
+    if (!isDone(row.status)) return { error: "Still running. Delete it when it has finished." };
+    try {
+      await remove(row.requestId);
+    } catch (err) {
+      if (err instanceof HiggsfieldError && err.status === 409) return { error: "Higgsfield says it is still running. Try again when it has finished." };
+      // 404 means Higgsfield's copy is already gone (deleted or expired): fine, delete our row.
+      if (!(err instanceof HiggsfieldError && err.status === 404)) return { error: (err as Error).message };
+    }
+  }
+  await db.delete(generations).where(eq(generations.id, id));
+  return { ok: true };
 }

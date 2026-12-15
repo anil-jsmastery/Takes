@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/status-badge";
+import { useNow } from "@/hooks/use-now";
 import { formatDuration, formatExpiry, tookText } from "@/lib/format";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
@@ -33,15 +33,4 @@ export function CurrentTake({ take, slow }: { take: TakeJson; slow: boolean }) {
       )}
     </div>
   );
-}
-
-/** The current time, updated every second while `running` is true. */
-function useNow(running: boolean) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [running]);
-  return now;
 }
