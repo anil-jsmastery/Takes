@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { generations, getDb } from "@/db";
+import { SIGN_IN_FIRST, signedInUserId } from "@/lib/auth";
 import { HiggsfieldError, cancel, remove, submit, uploadFile } from "@/lib/higgsfield";
 import type { FormValues } from "@/lib/json-schema";
 import { spendLimit, switchedOff, visitorHash, visitorLimit } from "@/lib/limits";
@@ -15,6 +16,7 @@ export type CreateTakeResult = { take: TakeJson } | { error: string };
 
 /** The cost preview next to Generate, and where the price came from. usd is null when the take can't be made; error says why. */
 export async function estimateTake(modelSlug: string, values: FormValues): Promise<{ usd: number | null; source?: PriceSource; error?: string }> {
+  if (!(await signedInUserId())) return { usd: null, error: SIGN_IN_FIRST };
   try {
     const prepared = await prepareTake(modelSlug, values);
     return "error" in prepared ? { usd: null, error: prepared.error } : { usd: prepared.usd, source: prepared.source };
@@ -24,11 +26,16 @@ export async function estimateTake(modelSlug: string, values: FormValues): Promi
 }
 
 /**
- * Checks every money guard, saves a row, submits to Higgsfield and returns at once.
+ * Makes a take: a new video, or an edit when the input is one of our own videos.
+ * Checks sign-in and every money guard, saves a row, submits to Higgsfield and returns at once.
  * The browser makes one idempotencyKey per Generate click; a second call with the same key returns
  * the same take instead of a new one. Never retries with a new key.
  */
 export async function createTake(modelSlug: string, values: FormValues, idempotencyKey: string): Promise<CreateTakeResult> {
+  // 0. Signed in? First, before any price check, database call or Higgsfield call.
+  const userId = await signedInUserId();
+  if (!userId) return { error: SIGN_IN_FIRST };
+
   if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) return { error: "Missing idempotency key" };
 
   // 1. Off switch.
@@ -65,6 +72,7 @@ export async function createTake(modelSlug: string, values: FormValues, idempote
         idempotencyKey,
         estimatedUsd: String(usd),
         parentId: parent?.id,
+        userId,
         ipHash,
       })
       .returning();
@@ -131,7 +139,7 @@ export async function cancelTake(id: string): Promise<{ ok: true } | { error: st
 /**
  * Deletes a take. For a finished API take we also delete Higgsfield's copy first.
  * MCP and CLI takes are only removed from our database.
- * Only works under `npm run dev`: there is no sign-in, so a deployed app must not let visitors delete.
+ * Only works under `npm run dev`, so visitors of a deployed app can't delete anything.
  */
 export async function deleteTake(id: string): Promise<{ ok: true } | { error: string }> {
   if (process.env.NODE_ENV !== "development") return { error: "Deleting only works when the app runs locally." };
@@ -155,6 +163,7 @@ export async function deleteTake(id: string): Promise<{ ok: true } | { error: st
 
 /** Uploads one media file to Higgsfield and returns its public URL. Runs only after the cost check. */
 export async function uploadMedia(form: FormData): Promise<{ url: string } | { error: string }> {
+  if (!(await signedInUserId())) return { error: SIGN_IN_FIRST };
   const refused = switchedOff() ?? (await visitorLimit(await visitorHash()));
   if (refused) return { error: refused };
   const file = form.get("file");

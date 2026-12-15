@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
 
 export function SiteHeader() {
   return (
@@ -13,6 +16,24 @@ export function SiteHeader() {
         <Link href="/explore" className="text-muted-foreground hover:text-foreground">
           Explore
         </Link>
+        {/* Fixed height, so the header doesn't jump when the session arrives. */}
+        <div className="flex h-8 items-center gap-2">
+          <Suspense>
+            <Show when="signed-out">
+              <SignInButton>
+                <Button variant="ghost" size="sm">
+                  Sign in
+                </Button>
+              </SignInButton>
+              <SignUpButton>
+                <Button size="sm">Sign up</Button>
+              </SignUpButton>
+            </Show>
+            <Show when="signed-in">
+              <UserButton />
+            </Show>
+          </Suspense>
+        </div>
       </nav>
     </header>
   );

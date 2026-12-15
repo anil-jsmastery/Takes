@@ -32,6 +32,7 @@ Anil runs the build one step at a time with `/step N`. Each step's plan is in `p
 - **shadcn/ui** via `npx shadcn@4.24.1`.
 - **Drizzle ORM 0.45.4** and **drizzle-kit 0.31.11**, with **@neondatabase/serverless 1.2.2**.
 - **zod 4.6.7** and **tsx 4.23.16**.
+- **Clerk** for sign-in: **@clerk/nextjs 7.15.1**, with **@clerk/ui 1.47.6** for the shadcn theme.
 - Higgsfield: plain `fetch`. Don't use `@higgsfield/client`; the reasons are below.
 - **Node 22.9 or newer**, which scripts need for `--env-file-if-exists`.
 
@@ -49,6 +50,8 @@ Further rules:
   - `TAKES_GENERATION_ENABLED`: `true` turns generating on; anything else, or no value, is off
   - `TAKES_IP_DAILY_LIMIT`: takes per visitor per day (default 3)
   - `TAKES_PUBLIC_MAX_SECONDS`: longest video a visitor can make (default 5)
+  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`: from the Clerk dashboard. The secret key is server-only
+  - `TAKES_ADMIN_EMAILS`: comma list of emails that can open `/lab`. Empty means nobody
 - You can't read or edit `.env.local`. When a step needs a new value, tell Anil the exact line to add.
 - Keep `.env.example` up to date with names only, no values. `.gitignore` must ignore `.env*` but keep `!.env.example`.
 - The Higgsfield key is **server-only**:
@@ -123,11 +126,16 @@ Never wait for a video inside a server request or server action, because videos 
 
 ## App rules
 
-- **Public, with no sign-in.** Anyone can generate and view. There are no accounts, so the money guards below are the only protection for the balance.
-- **Pages:** `/` is the landing page with the generator and prompt edits, `/explore` is the public list of finished videos, and `/lab` is the old test bench (gallery and JSON editor).
+- **Viewing is public, generating needs sign-in (Clerk).**
+  - Public: `/`, `/explore` (and its "Load more" action), `/sign-in`, `/sign-up`, and `/api/explore` if we ever add it.
+  - Signed-out visitors on `/` see the generator, but Generate and Edit say "Sign in to generate" and open sign-in, then return to `/`.
+  - Generating and editing always need a signed-in user. There is no switch for this. `createTake` checks it on the server before anything else: before any price check, database call or Higgsfield call. `uploadMedia` and `estimateTake` check it first too. Never rely on `proxy.ts` or the UI for this.
+  - Every new take saves the Clerk user id in `userId`. Older takes, and MCP and CLI takes, have null. Never send `userId` to the browser.
+  - Auth helpers live in `lib/auth.ts`. `proxy.ts` runs Clerk and gives non-admins a 404 on `/lab`.
+- **Pages:** `/` is the landing page with the generator and prompt edits, `/explore` is the public list of finished videos, `/lab` is the old test bench (gallery and JSON editor), and `/sign-in` and `/sign-up` are Clerk's forms. `/lab` is only for `TAKES_ADMIN_EMAILS`; everyone else gets a 404.
 - **No video storage.** We keep Higgsfield's result URL in the database. Videos expire after about 7 days (`expiresAt`), and Explore hides expired ones.
 - **Edits:** an edit is a new take. Its `parentId` is the edited take, and that take's `resultUrl` is the video input.
-- **Money guards.** `createTake` in `app/actions.ts` is the only way to submit, and it checks all of these on the server before every submit, from any page:
+- **Money guards.** `createTake` in `app/actions.ts` is the only way to submit. After the sign-in check, it checks all of these on the server before every submit, from any page:
   - `TAKES_GENERATION_ENABLED` is `true`.
   - The visitor is under `TAKES_IP_DAILY_LIMIT`. Visitors are told apart by a SHA-256 hash of their IP (`x-forwarded-for`). Never store or log the raw IP, and never send the hash to the browser.
   - The site is under `TAKES_DAILY_LIMIT_USD`, with this take's price included.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SignInButton, useAuth } from "@clerk/nextjs";
 import { estimateTake } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,8 +17,21 @@ type Props = {
   onConfirm: (idempotencyKey: string) => void;
 };
 
+/** Generate when signed in, "Sign in to generate" when not. The server checks this again. */
+export function GenerateButton(props: Props) {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (isSignedIn) return <PricedGenerateButton {...props} />;
+  if (!isLoaded) return <Button disabled>{props.label ?? "Generate"}</Button>;
+  return (
+    // After signing in, Clerk comes back to this page, including ?take=<id>.
+    <SignInButton>
+      <Button>Sign in to generate</Button>
+    </SignInButton>
+  );
+}
+
 /** Generate button with a live cost preview and a confirm dialog before anything is spent. */
-export function GenerateButton({ model, body, pending, label = "Generate", onConfirm }: Props) {
+function PricedGenerateButton({ model, body, pending, label = "Generate", onConfirm }: Props) {
   const [usd, setUsd] = useState<number | null | "loading">("loading");
   const [source, setSource] = useState<PriceSource | null>(null); // where the price came from
   const [problem, setProblem] = useState<string | null>(null); // why there is no price
