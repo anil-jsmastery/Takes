@@ -4,10 +4,11 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createTake } from "@/app/actions";
 import { EditChip } from "@/components/edit-chip";
+import { EditStart } from "@/components/edit-start";
 import { GenerateButton } from "@/components/generate-button";
 import { MediaPicker } from "@/components/media-picker";
 import { ModelForm } from "@/components/model-form";
-import { ModelPicker, type ModelFilter } from "@/components/model-picker";
+import { ModelPicker, type ModelFilter, type ModelGroup } from "@/components/model-picker";
 import { Player } from "@/components/player";
 import { RatioHint } from "@/components/ratio-hint";
 import { StartImage } from "@/components/start-image";
@@ -21,16 +22,17 @@ import { ratioNumber, ratiosOf } from "@/lib/aspect";
 import { hasVideo, ratioIn } from "@/lib/edit-source";
 import { generatorFields } from "@/lib/form-fields";
 import { buildBody, type FormValues } from "@/lib/json-schema";
-import { DEFAULT_MODEL, kindText } from "@/lib/kinds";
+import { DEFAULT_EDIT_MODEL, DEFAULT_MODEL, EDIT_GROUPS, kindText } from "@/lib/kinds";
 import { isVideoField, mapPending, videoFieldOf } from "@/lib/media";
 import type { PricedModel } from "@/lib/model-types";
+import { billsInputVideo } from "@/lib/price-math";
 import { carrySettings, imageRoom, imageVersionOf, startImageField, startValues, takesMany } from "@/lib/start-image";
 import { isDone } from "@/lib/status";
 import type { TakeJson } from "@/lib/take-json";
 
 type Props = {
-  models: PricedModel[]; // "Create" models, in menu order
-  editModels: PricedModel[]; // "Edit this video" models, in menu order
+  models: PricedModel[]; // for Create mode, in menu order
+  editModels: PricedModel[]; // for edit mode, in menu order
   initialVersions: TakeJson[]; // the take in ?take=<id> with its original and edits
   initialTakeId: string | null;
 };
@@ -146,6 +148,14 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
     }
   }
 
+  /** Edit mode is on while an edit model is selected. Going back selects the Create model from before. */
+  function startEditing() {
+    const usable = editModels.filter((m) => !m.blocked);
+    const first = usable.find((m) => m.slug === DEFAULT_EDIT_MODEL) ?? usable[0];
+    if (first) chooseModel(first.slug);
+  }
+  const backToCreate = () => setSlug(createSlug);
+
   function openMenu(filter: ModelFilter & { ratio?: string }) {
     setMenuFilter(filter);
     setMenuOpen(true);
@@ -237,7 +247,11 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
       ? undefined
       : take && !isDone(take.status)
         ? "You can edit this video when it's finished."
-        : "There is no finished video on top to edit. Pick another version, or choose a Create model.";
+        : "There is no finished video on top to edit. Pick another version, or go back to create.";
+
+  const groups: ModelGroup[] = editing
+    ? EDIT_GROUPS.map((g) => ({ ...g, items: editModels.filter((m) => g.kinds.includes(m.kind)) })).filter((g) => g.items.length)
+    : [{ label: "Create", items: models }];
 
   // While a new take is being sent, its shape is the one on the form. An edit keeps the shape of its video.
   const formRatio = ratioNumber(values.aspect_ratio);
@@ -248,6 +262,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
       <div ref={topRef} className="flex flex-col gap-3">
         <Player take={take} slow={slow} submitting={pending} ratio={ratio} />
         {take && <VersionsStrip versions={versions} selectedId={take.id} onSelect={(id) => show(id, versions)} disabled={pending} />}
+        {!editing && source && <EditStart onStart={startEditing} disabled={pending} />}
         {take && (
           <button
             type="button"
@@ -260,10 +275,20 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         )}
       </div>
 
+      {editing && (
+        <button
+          type="button"
+          autoFocus // "Edit this video" is gone now, so keyboard users continue here
+          onClick={backToCreate}
+          disabled={pending}
+          className="self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
+        >
+          ← Back to create
+        </button>
+      )}
       <ModelPicker
-        models={models}
-        editModels={editModels}
-        canEdit={source !== null}
+        key={editing ? "edit" : "create"}
+        groups={groups}
         value={model.slug}
         onChange={chooseModel}
         open={menuOpen}
@@ -272,7 +297,7 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         onClearFilter={() => setMenuFilter(null)}
         disabled={pending}
       />
-      {editing && source && <EditChip source={source} versions={versions} onStop={() => setSlug(createSlug)} disabled={pending} />}
+      {editing && source && <EditChip source={source} versions={versions} onStop={backToCreate} disabled={pending} />}
       {!editing && (
         <StartImage
           model={model}
@@ -312,6 +337,14 @@ export function Generator({ models, editModels, initialVersions, initialTakeId }
         blockedReason={blockedReason}
         onConfirm={submit}
       />
+      {editing && model.pricing && (
+        <p className="text-xs text-muted-foreground">
+          {billsInputVideo(model.pricing, body)
+            ? "Edits are billed for the input video plus the new video (e.g. a 4 s edit ≈ 8 s of video)."
+            : "This model bills for the new video only."}
+        </p>
+      )}
+      {!editing && !source && <p className="text-xs text-muted-foreground">After your video is ready, you can edit it with words.</p>}
     </div>
   );
 }

@@ -11,9 +11,7 @@ export function usdFor(pricing: Pricing, input: FormValues, sourceSeconds: numbe
   const outputRates =
     (hasVideo && pricing.usdPerSecondWithVideo) || (audioOn && pricing.usdPerSecondWithAudio) || pricing.usdPerSecond;
 
-  // Models with one fixed resolution have no field for it, and one rate.
-  const keys = Object.keys(outputRates);
-  const key = String(input.resolution ?? input.mode ?? (keys.length === 1 ? keys[0] : ""));
+  const key = rateKey(outputRates, input);
   const rate = outputRates[key];
   const seconds = outputSeconds(pricing, input, sourceSeconds);
   if (!rate || !seconds) return null;
@@ -21,8 +19,8 @@ export function usdFor(pricing: Pricing, input: FormValues, sourceSeconds: numbe
   let usd = rate * seconds;
   if (input.dynamic_range === "hdr") usd += (pricing.hdrExtra?.[key] ?? 0) * seconds;
 
-  const inputRate = hasVideo ? (pricing.usdPerInputSecond?.[key] ?? (pricing.inputSecondsBilled ? rate : 0)) : 0;
-  if (inputRate) {
+  if (hasVideo && billsInputVideo(pricing, input)) {
+    const inputRate = pricing.usdPerInputSecond?.[key] ?? rate;
     if (sourceSeconds === null) return null;
     usd += inputRate * (pricing.inputAtLeastOutput ? Math.max(sourceSeconds, seconds) : sourceSeconds);
   }
@@ -31,6 +29,18 @@ export function usdFor(pricing: Pricing, input: FormValues, sourceSeconds: numbe
     usd += Math.max(0, input.image_urls.length - pricing.extraImages.included) * pricing.extraImages.usdEach;
   }
   return usd;
+}
+
+/** Which rate applies. Models with one fixed resolution have no field for it, and one rate. */
+function rateKey(rates: Record<string, number>, input: FormValues) {
+  const keys = Object.keys(rates);
+  return String(input.resolution ?? input.mode ?? (keys.length === 1 ? keys[0] : ""));
+}
+
+/** True when the input video's seconds are paid for too, with these settings. */
+export function billsInputVideo(pricing: Pricing, input: FormValues) {
+  const key = rateKey(pricing.usdPerSecondWithVideo ?? pricing.usdPerSecond, input);
+  return pricing.inputSecondsBilled === true || pricing.usdPerInputSecond?.[key] !== undefined;
 }
 
 /** The requested duration, the sum of a multi-shot prompt, or the length of the edited video. */

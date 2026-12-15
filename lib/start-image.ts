@@ -1,6 +1,7 @@
 // The image a new video starts from, and how models' settings carry over. Safe to import in the browser.
-import { followInputRatio } from "./aspect";
+import { followInputRatio, ratiosOf } from "./aspect";
 import { initialValues, isMediaField, validate, type FormValues, type JsonSchema } from "./json-schema";
+import { isEditKind } from "./kinds";
 import { isVideoField, mediaKind } from "./media";
 import type { ModelInfo, PricedModel } from "./model-types";
 
@@ -57,12 +58,18 @@ export function carrySettings(from: ModelInfo, values: FormValues, to: ModelInfo
   return carried;
 }
 
-/** What a model accepts, for the tags in the model menu. */
-export function inputTags(model: ModelInfo): string[] {
+/** What a model needs from you and which shapes it makes, for the tags in the model menu. */
+export function modelTags(model: ModelInfo): string[] {
+  const editing = isEditKind(model.kind);
   const props = Object.entries(model.schema.properties ?? {});
+  const hasPrompt = props.some(([name]) => name === "prompt");
+  const hasVideo = props.some(([name, prop]) => isVideoField(name, prop));
+  const ratios = ratiosOf(model).length;
   return [
-    props.some(([name]) => name === "prompt") && "Text",
-    props.some(([name, prop]) => isMediaField(name) && mediaKind(name, prop) === "image") && "Image",
-    props.some(([name, prop]) => isVideoField(name, prop)) && "Video",
+    editing && "Uses this video",
+    hasPrompt && (editing ? "+ Prompt" : "Prompt"),
+    startImageField(model) !== undefined && "+ Image",
+    !editing && hasVideo && "+ Video",
+    ratios > 0 ? `${ratios} ${ratios === 1 ? "ratio" : "ratios"}` : editing && "Keeps original shape",
   ].filter((tag): tag is string => tag !== false);
 }

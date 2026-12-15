@@ -20,15 +20,16 @@ import { Label } from "@/components/ui/label";
 import { ratiosOf } from "@/lib/aspect";
 import { kindText } from "@/lib/kinds";
 import type { PricedModel } from "@/lib/model-types";
-import { inputTags } from "@/lib/start-image";
+import { modelTags } from "@/lib/start-image";
 
 /** Shows only some models, e.g. the ones with 21:9. `label` is shown above the list. */
 export type ModelFilter = { label: string; keep: (model: PricedModel) => boolean };
 
+/** One heading in the menu and its models. `hint` says what they do. */
+export type ModelGroup = { label: string; hint?: string; items: PricedModel[] };
+
 type Props = {
-  models: PricedModel[]; // "Create"
-  editModels: PricedModel[]; // "Edit this video"
-  canEdit: boolean; // a finished video is on top
+  groups: ModelGroup[];
   value: string;
   onChange: (slug: string) => void;
   open: boolean;
@@ -37,8 +38,6 @@ type Props = {
   onClearFilter: () => void;
   disabled?: boolean;
 };
-
-type Group = { label: string; hint: string | null; items: PricedModel[] };
 
 const nameOf = (m: PricedModel) =>
   [m.label, kindText(m.kind), m.usdFrom === null ? "not available" : `from $${m.usdFrom.toFixed(2)}`].join(" · ");
@@ -49,14 +48,10 @@ function matches(model: PricedModel, query: string) {
   return query.toLowerCase().split(/\s+/).every((word) => name.includes(word));
 }
 
-/** The one model menu, with search and prices. Edit models can be picked only when there is a video to edit. */
-export function ModelPicker({ models, editModels, canEdit, value, onChange, open, onOpenChange, filter, onClearFilter, disabled }: Props) {
-  const allGroups: Group[] = [
-    { label: "Create", hint: null, items: models },
-    { label: "Edit this video", hint: canEdit ? null : "Generate a video first", items: editModels },
-  ];
+/** The one model menu, with search and prices. The generator passes either Create models or edit models. */
+export function ModelPicker({ groups: allGroups, value, onChange, open, onOpenChange, filter, onClearFilter, disabled }: Props) {
   const groups = filter ? allGroups.map((g) => ({ ...g, items: g.items.filter((m) => !m.blocked && filter.keep(m)) })).filter((g) => g.items.length) : allGroups;
-  const selected = [...models, ...editModels].find((m) => m.slug === value) ?? null;
+  const selected = allGroups.flatMap((g) => g.items).find((m) => m.slug === value) ?? null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -92,25 +87,22 @@ export function ModelPicker({ models, editModels, canEdit, value, onChange, open
           )}
           <ComboboxEmpty>No model matches.</ComboboxEmpty>
           <ComboboxList>
-            {(group: Group) => (
+            {(group: ModelGroup) => (
               <ComboboxGroup key={group.label} items={group.items}>
                 <ComboboxLabel>
-                  {group.label}
-                  {group.hint && <span className="italic"> · {group.hint}</span>}
+                  <span className="font-medium text-foreground">{group.label}</span>
+                  {group.hint && <span className="block">{group.hint}</span>}
                 </ComboboxLabel>
                 <ComboboxCollection>
-                  {(m: PricedModel) => {
-                    const reason = m.blocked ?? group.hint;
-                    return (
-                      // Disabled items still react to the pointer, so the reason can show on hover.
-                      <ComboboxItem key={m.slug} value={m} disabled={reason !== null} title={reason ?? undefined} className="data-disabled:pointer-events-auto">
-                        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                          {nameOf(m)}
-                          <Tags model={m} />
-                        </span>
-                      </ComboboxItem>
-                    );
-                  }}
+                  {(m: PricedModel) => (
+                    // Disabled items still react to the pointer, so the reason can show on hover.
+                    <ComboboxItem key={m.slug} value={m} disabled={m.blocked !== null} title={m.blocked ?? undefined} className="data-disabled:pointer-events-auto">
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        {nameOf(m)}
+                        <Tags model={m} />
+                      </span>
+                    </ComboboxItem>
+                  )}
                 </ComboboxCollection>
               </ComboboxGroup>
             )}
@@ -121,19 +113,15 @@ export function ModelPicker({ models, editModels, canEdit, value, onChange, open
   );
 }
 
-/** What the model accepts, and how many ratios it has. */
+/** What the model needs from you, and the shapes it makes. Hover for the list of ratios. */
 function Tags({ model }: { model: PricedModel }) {
-  const ratios = ratiosOf(model);
   return (
-    <span className="flex shrink-0 gap-1">
-      {inputTags(model).map((tag) => (
+    <span className="flex flex-wrap gap-1" title={ratiosOf(model).join(", ") || undefined}>
+      {modelTags(model).map((tag) => (
         <Badge key={tag} variant="outline" className="h-4 px-1.5 text-[10px]">
           {tag}
         </Badge>
       ))}
-      <Badge variant="secondary" className="h-4 px-1.5 text-[10px]" title={ratios.join(", ") || "This model has no ratio setting"}>
-        {ratios.length === 0 ? "no ratio setting" : ratios.length === 1 ? "1 ratio" : `${ratios.length} ratios`}
-      </Badge>
     </span>
   );
 }

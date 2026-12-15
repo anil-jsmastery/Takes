@@ -131,16 +131,19 @@ Never wait for a video inside a server request or server action, because videos 
   - Auth helpers live in `lib/auth.ts`. `proxy.ts` only runs Clerk, so the session can be read.
 - **Pages:** `/` is the landing page with the one-panel generator, `/explore` is the public list of finished videos, `/lab` is the old test bench (gallery and JSON editor), and `/sign-in` and `/sign-up` are Clerk's forms. `/lab` works only under `npm run dev`; a deployed app answers 404.
 - **No video storage.** We keep Higgsfield's result URL in the database. Videos expire after about 7 days (`expiresAt`), and Explore hides expired ones.
-- **One-panel generator (`components/generator.tsx`):** one card on `/`, in this order on every screen size: player, versions strip, "Start new", model menu, form.
+- **One-panel generator (`components/generator.tsx`):** one card on `/`, in this order on every screen size: player, versions strip, "Edit this video", "Start new", model menu, form.
   - The player (`components/player.tsx`) is the only place for the placeholder, the progress, the video and errors.
-  - One searchable model menu with two groups: "Create", and "Edit this video", which is disabled until a finished video is on top. `lib/kinds.ts` says which kinds are edits.
+  - Two modes. Create mode's searchable menu lists only Create models. Edit mode's lists only edit models, grouped by what they do (`EDIT_GROUPS` in `lib/kinds.ts`).
+  - Edit mode starts only with "Edit this video" (`components/edit-start.tsx`), which shows when a finished video is on top and selects `DEFAULT_EDIT_MODEL`. "← Back to create" and the chip's × go back. Never show edit models outside edit mode.
+  - Under the price, edit mode says whether the input video is billed too (`billsInputVideo` in `lib/price-math.ts`). It isn't for every model.
+  - The menu's tags say what a model needs from you (`modelTags` in `lib/start-image.ts`).
   - A model with an `access` note gets `"hidden": true` from the sync: it isn't in the menus on `/` and `/lab`, and the server refuses it. Its file stays, so old takes keep their model name. A hidden model stays hidden until `hidden` is deleted from its file.
   - A model with no known price is disabled in the menu, with the reason on hover.
   - The page opens with `DEFAULT_MODEL` (`lib/kinds.ts`), MiniMax H3 Lite text-to-video.
   - The form, the button ("Generate" or "Edit video") and the confirm dialog follow the selected model.
   - An edit always applies to the video on top. The edit model's video field is filled in by us and not shown, and its extra video fields are left out, because the server takes one input video.
   - Other models with a video field get a "Use the video on top" switch (`components/video-on-top.tsx`).
-  - Never switch the model automatically when a video finishes. Only the menu, the chip's ×, "Start new" and the start image change it.
+  - Never switch the model automatically when a video finishes. Only the menu, "Edit this video", "← Back to create", the chip's ×, "Start new" and the start image change it.
   - "Start from an image" is always shown for Create models (`components/start-image.tsx`, `lib/start-image.ts`). Adding an image to a text-to-video model switches to its image-to-video version; removing it switches back.
   - Ratios and short lists are chips (`components/option-chips.tsx`), the duration is a slider. Both are built from the schema.
   - The player and the Explore cards take the video's own shape, at most 70% of the screen high (`lib/aspect.ts`). Explore is a masonry, newest first from left to right (`components/explore-grid.tsx`). It doesn't use CSS `columns`, because Safari's engine leaves videos in the later columns blank.
